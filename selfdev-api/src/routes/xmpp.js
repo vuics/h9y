@@ -1,10 +1,9 @@
 import { randomBytes } from 'crypto';
 import { Router } from 'express'
-import axios from 'axios'
 import { v4 as uuidv4 } from 'uuid'
 import generator from 'generate-password'
 import { customAlphabet } from 'nanoid'
-import { transliterate } from 'transliteration'
+import { xmppLocalpart, commanderPost } from '../utils/xmpp.js'
 
 import { checkAuth, checkAPIAuth } from '../middleware/check-auth.js'
 import { Verbose, log, warn, error } from '../services.js'
@@ -29,7 +28,7 @@ const credentials = async (req, res, next) => {
       verbose('Using existing XMPP credentials for user:', user);
     } else {
       // NOTE: The code below solves the problem of user name uniqueness.
-      const baseUser = transliterate(req.user.firstName + req.user.lastName).toLowerCase();
+      const baseUser = xmppLocalpart(req.user.firstName, req.user.lastName);
       user = baseUser;
       for (let i = 0; i < 32; i++) {
         const existingUser = await User.findOne({ 'xmpp.user': user });
@@ -53,15 +52,10 @@ const credentials = async (req, res, next) => {
       // verbose('Register a new XMPP user with credentials> user:', user, ', password:', password)
 
       try {
-        const response = await axios({
-          method: 'get',
-          url: `${conf.xmpp.commanderUrl}/register-user`,
-          params: {
-            user: user,
-            password: password,
-            host: conf.xmpp.host
-          },
-          headers: { 'Content-Type': 'application/json' }
+        const response = await commanderPost(`${conf.xmpp.commanderUrl}/register-user`, {
+          user,
+          password,
+          host: conf.xmpp.host,
         });
         verbose('XMPP Registration Status Code:', response.status);
         verbose('XMPP Registration Data:', response.data);
@@ -122,7 +116,7 @@ router.post('/client/:bridgeId', checkAuth, async (req, res, next) => {
     if (!bridge) {
       throw new Error("Client bridge not found")
     }
-    verbose('bridge:', bridge)
+    verbose('bridge:', bridge._id)
 
     if (!bridge.options.client) {
       bridge.options.client = {}
@@ -145,13 +139,10 @@ router.post('/client/:bridgeId', checkAuth, async (req, res, next) => {
 
     try {
       verbose('Register a new XMPP agent:', bridge.options.client.user)
-      const response = await axios.get(`${conf.xmpp.commanderUrl}/register-agent`, {
-        params: {
-          user: bridge.options.client.user,
-          password: bridge.options.client.password,
-          host,
-        },
-        headers: { 'Content-Type': 'application/json' },
+      const response = await commanderPost(`${conf.xmpp.commanderUrl}/register-agent`, {
+        user: bridge.options.client.user,
+        password: bridge.options.client.password,
+        host,
       });
       verbose(`Client bridge XMPP Registration Status Code: ${response.status}`);
       verbose(`Client bridge XMPP Registration Data: ${response.data}`);
@@ -160,7 +151,7 @@ router.post('/client/:bridgeId', checkAuth, async (req, res, next) => {
       }
 
       await bridge.save();
-      verbose('Saved new client XMPP credentials to bridge doc:', bridge);
+      verbose('Saved new client XMPP credentials to bridge doc:', bridge._id);
 
       const out = {
         result: 'ok',
@@ -168,7 +159,6 @@ router.post('/client/:bridgeId', checkAuth, async (req, res, next) => {
         password: bridge.options.client.password,
         server: conf.xmpp.host,
       }
-      verbose('out:', out)
       res.json(out)
     } catch (err) {
       verbose('Client bridge XMPP registration error:', err.message);
@@ -194,7 +184,7 @@ router.delete('/client/:bridgeId', checkAuth, async (req, res, next) => {
     if (!bridge) {
       throw new Error("Client bridge not found")
     }
-    verbose('bridge:', bridge)
+    verbose('bridge:', bridge._id)
     if (!bridge.options.client) {
       throw new Error("The client bridge is not registered")
     }
@@ -202,12 +192,7 @@ router.delete('/client/:bridgeId', checkAuth, async (req, res, next) => {
     try {
       const jid = `${bridge.options.client.user}@${req.user.xmpp.user}.${conf.xmpp.host}`
       verbose('Unregister an client bridge from XMPP, jid:', jid)
-      const response = await axios.get(`${conf.xmpp.commanderUrl}/unregister-agent`, {
-        params: {
-          jid,
-        },
-        headers: { 'Content-Type': 'application/json' },
-      });
+      const response = await commanderPost(`${conf.xmpp.commanderUrl}/unregister-agent`, { jid });
       verbose(`Client bridge XMPP Unregistration Status Code: ${response.status}`);
       verbose(`Client bridge XMPP Unregistration Data: ${response.data}`);
       if (response.status >= 400) {

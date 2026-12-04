@@ -1,10 +1,10 @@
-import axios from 'axios';
 
 import { log, warn, error, Verbose } from '../services.js'
 import Map from '../models/map.js'
 import { XmppClient } from '../maptor.js'
 import conf from '../conf.js'
 import { sleep } from '../utils/helper.js'
+import { commanderPost } from '../utils/xmpp.js'
 import { sendLog } from '../opensearch.js'
 import prometheus from '../prometheus.js'
 
@@ -173,13 +173,10 @@ export default class XmppAgent {
   }
 
   async registerAgent () {
-    log('Register a new XMPP user with credentials:', this.credentials);
+    log('Register a new XMPP agentic user:', this.credentials?.user);
     this.slog('info', 'Register a new XMPP agentic user')
     try {
-      const response = await axios.get(`${conf.xmpp.commanderUrl}/register-agent`, {
-        params: this.credentials,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      const response = await commanderPost(`${conf.xmpp.commanderUrl}/register-agent`, this.credentials);
 
       verbose(`XMPP Registration Status Code: ${response.status}`);
       verbose(`XMPP Registration Data: ${response.data}`);
