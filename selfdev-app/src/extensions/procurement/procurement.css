@@ -1807,12 +1807,7 @@ a.pr-supplier-line__channel:hover { color: var(--pr-text); }
 .pr-phase-text__part.is-on { border-color: var(--pr-muted); background: var(--pr-surface-muted); }
 .pr-phase-text__part b { font-variant-numeric: tabular-nums; }
 .pr-phase-text i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
-.pr-phase-text i.is-done, .pr-phase-text i.is-priced { background: #2f855a; }
-.pr-phase-text i.is-answered { background: #3b7fb6; }
-.pr-phase-text i.is-waiting, .pr-phase-text i.is-searching { background: var(--pr-progress); }
-.pr-phase-text i.is-review { background: #c08a1e; }
-.pr-phase-text i.is-failed { background: var(--pr-danger); }
-.pr-phase-text i.is-skipped { background: var(--pr-muted); }
+/* Dot colours come from the bar rules (.pr-phase .is-*): one colour per stage. */
 .pr-purchase .pr-phase-text { font-size: 15px; }
 
 /* Where a supplier is from. */
