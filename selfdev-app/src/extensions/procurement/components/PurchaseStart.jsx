@@ -24,7 +24,7 @@ const SEARCH_DELAY_MS = 250
  * and never from a bare number. A pasted list or a dropped file goes through
  * the import, which checks every line for duplicates itself.
  */
-export function PurchaseStart({ canWrite, startOpen = false }) {
+export function PurchaseStart({ canWrite }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const fileInput = useRef(null)
@@ -33,9 +33,6 @@ export function PurchaseStart({ canWrite, startOpen = false }) {
   // A card just made in the form comes back here with its launch open.
   const created = useLocation().state?.launchCard || null
   const [chosen, setChosen] = useState(created)
-  // Folded into one large press: the first screen is «Найти реактивы» and the
-  // purchases below it, nothing else (laboratory pilot, 10.12.2026).
-  const [open, setOpen] = useState(Boolean(created) || startOpen)
   const query = classifyQuery(text)
   const typed = parseSubstances(text)
 
@@ -96,14 +93,6 @@ export function PurchaseStart({ canWrite, startOpen = false }) {
   }
 
   if (!canWrite) return null
-  if (!open) {
-    return <section className="pr-start pr-start--folded" aria-label="Новая закупка">
-      <button type="button" className="pr-start__big" onClick={() => setOpen(true)}>
-        <Search size={26} />
-        <span><b>Найти реактивы</b><small>Название, CAS или список из Excel, Word, PDF</small></span>
-      </button>
-    </section>
-  }
   const lines = Math.min(8, Math.max(1, text.split('\n').length))
   const showResults = query.kind !== 'list' && query.kind !== 'empty' && Boolean(search)
   return <section className="pr-start" aria-label="Новая закупка">
@@ -119,7 +108,6 @@ export function PurchaseStart({ canWrite, startOpen = false }) {
         rows={lines}
         value={text}
         disabled={start.isPending}
-        autoFocus
         placeholder="Название или CAS, например: натрия сульфат безводный"
         onChange={event => { setText(event.target.value); setChosen(null); start.reset() }}
         onKeyDown={event => {

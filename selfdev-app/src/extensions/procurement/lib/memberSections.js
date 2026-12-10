@@ -23,7 +23,7 @@ export const MODES = [
   ['webPrices', 'Цены с сайтов'],
   ['threads', 'Переписки'],
   ['echemi', 'Echemi'],
-  ['escalations', 'Нужно ваше решение'],
+  ['escalations', 'Решения'],
   // Last, like its section: a step done once at the start, while the offers
   // are what the purchase is opened for. When it waits, its badge says so.
   ['review', 'Согласование'],

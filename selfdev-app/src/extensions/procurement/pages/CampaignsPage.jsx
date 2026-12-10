@@ -35,7 +35,7 @@ function PurchaseRow({ row }) {
     {/* Where its substances stand, in words; each part opens those positions. */}
     {total > 0 && phases
       ? <div className="pr-campaign-row-progress">
-        <CampaignPhaseBar counts={phases} onOpen={key => navigate(`/procurement/campaigns/${row.campaignId}?filter=phase:${key}`)} />
+        <CampaignPhaseBar counts={phases} total={total} onOpen={key => navigate(`/procurement/campaigns/${row.campaignId}?filter=phase:${key}`)} />
       </div>
       : <div />}
     <div className={`pr-purchase__state pr-purchase__state--${sentence.tone}`}><i aria-hidden="true" />{sentence.text}</div>
@@ -61,7 +61,7 @@ export default function CampaignsPage() {
   const items = showStopped ? all : all.filter(item => item.status !== 'CANCELLED')
 
   return <div className="pr-stack pr-stack--lg">
-    <PurchaseStart canWrite={canWriteCards} startOpen={query.isSuccess && !all.length} />
+    <PurchaseStart canWrite={canWriteCards} />
     <section className="pr-stack">
       <h2>Ваши закупки</h2>
       {query.isLoading
@@ -70,7 +70,7 @@ export default function CampaignsPage() {
           ? <ErrorState error={query.error} onRetry={query.refetch} />
           : items.length
             ? <div className="pr-purchase-list">{items.map(row => <PurchaseRow key={row.campaignId} row={row} />)}</div>
-            : <EmptyState title="Закупок ещё не было" description="Введите вещество или список выше — поиск, контакты и рассылка пойдут сами, а решения соберутся во вкладке «Нужно ваше решение»." />}
+            : <EmptyState title="Закупок ещё не было" description="Введите вещество или список выше — поиск, контакты и рассылка пойдут сами, а решения соберутся во вкладке «Решения»." />}
       {stoppedCount > 0 && <div className="pr-inline-actions">
         <Button variant="ghost" size="sm" onPress={() => setShowStopped(value => !value)}>
           {showStopped ? 'Скрыть остановленные' : `Показать остановленные (${stoppedCount})`}

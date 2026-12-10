@@ -12,7 +12,7 @@
 
 export const PRIMARY_SECTIONS = [
   ['purchases', 'Закупки', '/procurement'],
-  ['escalations', 'Нужно ваше решение', '/procurement/escalations'],
+  ['escalations', 'Решения', '/procurement/escalations'],
   ['dashboard', 'Сводка', '/procurement/dashboard'],
 ]
 
@@ -39,7 +39,7 @@ export const CLASSIC_SECTIONS = [
   ['suppliers', 'Поставщики', '/procurement/suppliers'],
   ['negotiations', 'Переговоры', '/procurement/negotiations'],
   ['proposals', 'Предложения', '/procurement/proposals'],
-  ['escalations', 'Нужно ваше решение', '/procurement/escalations'],
+  ['escalations', 'Решения', '/procurement/escalations'],
   ['communication', 'Коммуникация', '/procurement/communication'],
   ['activity', 'Активность и ошибки', '/procurement/activity'],
 ]

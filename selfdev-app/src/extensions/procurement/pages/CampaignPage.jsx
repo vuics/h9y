@@ -904,6 +904,7 @@ export default function CampaignPage() {
         <div className="pr-campaign-summary__phases">
           <CampaignPhaseBar
             counts={phases}
+            total={progress.total}
             selected={phaseOfFilter(filter)}
             onSelect={key => setFilter(key ? `${PHASE_FILTER}${key}` : 'all')}
           />

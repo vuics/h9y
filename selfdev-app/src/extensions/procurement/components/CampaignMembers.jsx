@@ -339,7 +339,7 @@ function MemberSections({
     {/* What only a person may decide on this position: amber, like
         everything else that waits for you — red here means something broke. */}
     <Section
-      title={`Нужно ваше решение${escalations.length ? ` (${escalations.length})` : ''}`}
+      title={`Решения${escalations.length ? ` (${escalations.length})` : ''}`}
       meta={escalations.length
         ? <StatusBadge status="warning" tone="warning" label={`${escalations.length} ${plural(escalations.length, 'ждёт', 'ждут', 'ждут')} решения`} compact />
         : 'открытых нет'}
@@ -711,7 +711,7 @@ export function CampaignMembers({
                 <Link to={`/procurement/requests/${member.cardId}/sourcing`} role="menuitem">Поиск поставщиков</Link>
                 <Link to={`/procurement/requests/${member.cardId}/rfq`} role="menuitem">Текст запроса поставщикам</Link>
                 {offers?.offers.length > 0 && <Link to={`/procurement/proposals/compare?cardId=${member.cardId}`} role="menuitem">Сравнить предложения ({offers.offers.length})</Link>}
-                {member.escalationCount > 0 && <Link to={`/procurement/escalations?cardId=${member.cardId}`} role="menuitem">Нужно ваше решение ({member.escalationCount})</Link>}
+                {member.escalationCount > 0 && <Link to={`/procurement/escalations?cardId=${member.cardId}`} role="menuitem">Решения ({member.escalationCount})</Link>}
                 {canRemove && removable(member) && <button
                   type="button"
                   role="menuitem"

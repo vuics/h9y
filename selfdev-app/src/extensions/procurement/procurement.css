@@ -1891,3 +1891,7 @@ a.pr-supplier-line__channel:hover { color: var(--pr-text); }
 .pr-compared--near b, .pr-compared-words.pr-compared--near { color: var(--pr-warning); }
 .pr-compared--far b, .pr-compared-words.pr-compared--far { color: var(--pr-danger); }
 .pr-comparison__rubles td { background: #f3faf5; }
+
+/* The bar and, under it, the same counts in words. */
+.pr-phase:has(.pr-phase-text) { display: flex; flex-direction: column; gap: 8px; }
+.pr-purchase .pr-phase:has(.pr-phase-text) { gap: 6px; }
