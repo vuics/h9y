@@ -14,6 +14,8 @@ import conf, { hasProfile } from '../conf.js'
 import Logo from './Logo'
 import { useIndexContext } from './IndexContext'
 import { useExtensions } from '../extensions/registry/ExtensionContext'
+import { useProcurementOnly } from '../extensions/registry/useProcurementOnly'
+import { PROCUREMENT_HOME } from '../extensions/registry/buyerMode'
 
 export default function Menubar ({ children }) {
   const { user } = useIndexContext()
@@ -23,6 +25,8 @@ export default function Menubar ({ children }) {
   const name = `${user.firstName} ${user.lastName}`
   const [avatar, setAvatar] = useState(null);
   const { navigation: extensionNavigation } = useExtensions()
+  // A buyer sees purchases only: the platform's tabs mean nothing to them.
+  const { procurementOnly: buyer } = useProcurementOnly()
 
   // console.log('avatar:', avatar)
 
@@ -45,63 +49,63 @@ export default function Menubar ({ children }) {
 
   return (
     <Menu size='tiny'>
-      <Menu.Item header onClick={() => window.location.assign(conf.web.url)} active={pathname==='/'}>
+      <Menu.Item header onClick={() => (buyer ? navigate(PROCUREMENT_HOME) : window.location.assign(conf.web.url))} active={pathname==='/'}>
         <Logo size='milli' gray />
         {'\u00A0'}
         <span style={{color: 'grey'}}>
           {t('name', { ns: 'app' })}
         </span>
       </Menu.Item>
-      { conf.dash.enable && (
+      { !buyer && conf.dash.enable && (
         <Menu.Item onClick={() => navigate('/dash')} active={pathname==='/dash'}>
           <Icon name='tachometer alternate' />
           {t('Dash')}
         </Menu.Item>
       ) }
-      { conf.hive.enable && (
+      { !buyer && conf.hive.enable && (
         <Menu.Item onClick={() => navigate('/hive')} active={pathname==='/hive'}>
           <Icon name='cubes' />
           {t('Hive')}
         </Menu.Item>
       ) }
-      { conf.chat.enable && (
+      { !buyer && conf.chat.enable && (
         <Menu.Item onClick={() => navigate('/chat')} active={pathname==='/chat'}>
           <Icon name='chat' />
           {t('Chat')}
         </Menu.Item>
       ) }
-      { conf.map.enable && (
+      { !buyer && conf.map.enable && (
         <Menu.Item onClick={() => navigate('/map')} active={pathname==='/map'}>
           <Icon name='sitemap' />
           {t('Map')}
         </Menu.Item>
       ) }
-      { conf.omni.enable && (
+      { !buyer && conf.omni.enable && (
         <Menu.Item onClick={() => navigate('/omni')} active={pathname==='/omni'}>
           <Icon name='futbol outline' />
           {t('Omni')}
         </Menu.Item>
       ) }
-      { conf.data.enable && (
+      { !buyer && conf.data.enable && (
         <Menu.Item onClick={() => navigate('/data')} active={pathname==='/data'}>
           <Icon name='database' />
           {t('Data')}
         </Menu.Item>
       ) }
-      { conf.o11y.enable && hasProfile(['all', 'h9y', 'logs', 'metrics']) && (
+      { !buyer && conf.o11y.enable && hasProfile(['all', 'h9y', 'logs', 'metrics']) && (
         <Menu.Item onClick={() => navigate('/o11y')} active={pathname==='/o11y'}>
           <Icon name='chart bar' />
           {t('O11y')}
         </Menu.Item>
       ) }
-      { conf.apps.enable && (
+      { !buyer && conf.apps.enable && (
         <Menu.Item onClick={() => navigate('/apps')} active={pathname==='/apps'}>
           <Icon name='cloud download' />
           {t('Apps')}
         </Menu.Item>
       ) }
 
-      {extensionNavigation.map(item => (
+      {(buyer ? [] : extensionNavigation).map(item => (
         <Menu.Item
           key={item.id}
           onClick={() => navigate(item.path)}

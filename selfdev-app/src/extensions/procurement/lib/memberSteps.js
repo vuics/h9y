@@ -1,3 +1,5 @@
+import { humanPrice, humanRange } from './offers.js'
+
 /** The purchase's way from the search to a price, as a row of steps above its
  * positions.
  *
@@ -124,7 +126,7 @@ export function stepsBeyondReach(plan = {}) {
  * rejected on the approval is out of the list, as it is out of the count. */
 export function webOfferRows(run) {
   const rows = (run?.candidates || []).filter(candidate => candidate.reviewDecision !== 'REJECTED').flatMap(candidate =>
-    (candidate.webOffers || []).map(offer => ({ ...offer, seller: candidate.name, candidateId: candidate.id })))
+    (candidate.webOffers || []).map(offer => ({ ...offer, seller: candidate.name, candidateId: candidate.id, country: candidate.country ?? null, website: candidate.website ?? null })))
   const rank = value => (value == null ? Number.POSITIVE_INFINITY : value)
   return rows.sort((left, right) =>
     rank(left.unitPrice) - rank(right.unitPrice) || rank(left.amount) - rank(right.amount))
@@ -158,9 +160,6 @@ export function bulkSellers(rows = []) {
   return [...bySeller.values()]
 }
 
-const money = (value, currency) =>
-  `${Number(value).toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ${currency === 'RUB' ? '₽' : currency || ''}`.trim()
-
 const sellerWord = count => {
   const mod10 = count % 10
   const mod100 = count % 100
@@ -169,20 +168,15 @@ const sellerWord = count => {
   return 'продавцов'
 }
 
-/** A position's site prices in a few words. A position searched before the summary
- * was stored has only the count, so nothing to say here. */
+/** A position's site prices in a few words: "0,62–124,8 рубля за 1 г ·
+ * медиана 0,78 рубля за 1 г". A position searched before the summary was stored has
+ * only the count, so nothing to say here. */
 export function webPriceSummary(member) {
   const prices = member.webPrices
   if (!prices) return null
-  const unit = prices.unit ? `/${prices.unit}` : ''
-  const sign = prices.currency === 'RUB' ? '₽' : prices.currency || ''
-  const number = value => Number(value).toLocaleString('ru-RU', { maximumFractionDigits: 2 })
-  const range = prices.min === prices.max
-    ? `${number(prices.min)} ${sign}${unit}`
-    : `${number(prices.min)}–${number(prices.max)} ${sign}${unit}`
   return [
-    range.trim(),
-    prices.median != null ? `медиана ${money(prices.median, prices.currency)}${unit}` : null,
+    humanRange({ min: prices.min, max: prices.max, currency: prices.currency, unit: prices.unit }),
+    prices.median != null ? `медиана ${humanPrice({ amount: prices.median, currency: prices.currency, unit: prices.unit })}` : null,
   ].filter(Boolean).join(' · ')
 }
 

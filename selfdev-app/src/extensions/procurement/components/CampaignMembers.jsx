@@ -13,7 +13,8 @@ import { memberPhase, phaseLabel, phaseOfFilter } from '../lib/campaignPhases'
 import { memberStep, stepLabel, stepOfFilter, webPriceLine, webPriceSummary } from '../lib/memberSteps'
 import { formatPrice } from '../lib/price'
 import { channelLabel } from '../lib/thread'
-import { offerBasis, offerNote, priceSummary, pricedCount, splitSuppliers, statusTally, threadsWithOffers } from '../lib/offers'
+import { leadTimeWords, marketplaceOf, offerBasisWords, offerNoteWords, priceSummary, pricedCount, quantityWords, sortByOrigin, splitSuppliers, statusTally, supplierOrigin, threadsWithOffers } from '../lib/offers'
+import { SupplierName } from './SupplierOrigin'
 import { contentOf, memberAwaitsReview, memberStuck, resolveOpen, rowOpenByMode, sectionOpenByMode, waitingOf } from '../lib/memberSections'
 import { reviewBadges, reviewOpen } from '../lib/campaignReview'
 import { ReviewItem } from './CampaignReview'
@@ -108,7 +109,8 @@ function MemberSections({
     else next.add(id)
     return next
   })
-  const { offered } = splitSuppliers(offers, threads)
+  // Russian suppliers first, unfriendly countries last; by price within each.
+  const offered = sortByOrigin(splitSuppliers(offers, threads).offered, ({ offer }) => supplierOrigin(offer.supplierCountry, offer.supplierWebsite))
   const lines = threadsWithOffers(offers, threads)
   const prices = priceSummary(offers)
   const webPrices = member.webPriceCount || 0
@@ -161,23 +163,28 @@ function MemberSections({
       {offered.length > 0 && <div className="pr-member-offers">
         <div className="pr-table-wrap"><table className="pr-table pr-member-offers__table">
           <thead><tr>
-            <th>Поставщик</th><th>Цена</th><th>Базис</th><th>Количество</th><th>Чистота</th><th>Срок</th><th>Примечание</th>
+            <th>Поставщик</th><th>Цена</th><th>Условия доставки</th><th>Количество</th><th>Чистота</th><th>Срок поставки</th><th>Примечание</th>
           </tr></thead>
           <tbody>{offered.map(({ offer, thread }) => <tr key={offer.id}>
             <td>
-              {thread
-                ? <Link to={`/procurement/negotiations/${thread.assignmentId}`}>{offer.supplierName}</Link>
-                : <span>{offer.supplierName}</span>}
-              {thread && <span className="pr-supplier-line__channel">{channelLabel(thread.channel)}</span>}
+              <SupplierName name={offer.supplierName} country={offer.supplierCountry} website={offer.supplierWebsite} marketplace={marketplaceOf(offer.supplierWebsite)}>
+                {thread
+                  ? <Link to={`/procurement/negotiations/${thread.assignmentId}`}>{offer.supplierName}</Link>
+                  : <span>{offer.supplierName}</span>}
+                {thread && <span className="pr-supplier-line__channel">{channelLabel(thread.channel)}</span>}
+              </SupplierName>
             </td>
             <td className="pr-member-offers__price">
               <Link to={`/procurement/proposals/${offer.id}`} title="Открыть предложение">{formatPrice(offer) || 'цены нет'}</Link>
             </td>
-            <td>{offerBasis(offer) || '—'}</td>
-            <td>{offer.quantity || '—'}</td>
-            <td>{[offer.purity || offer.grade, offer.coa === 'PROVIDED' && 'CoA'].filter(Boolean).join(', ') || '—'}</td>
-            <td>{offer.leadTime || '—'}</td>
-            <td className="pr-member-offers__note">{offerNote(offer)}</td>
+            <td className="pr-member-offers__basis">{(() => {
+              const [basis, meaning] = (offerBasisWords(offer) || 'не указаны').split(' — ')
+              return <>{basis}{meaning && <small>{meaning}</small>}</>
+            })()}</td>
+            <td>{quantityWords(offer.quantity) || '—'}</td>
+            <td>{[offer.purity || offer.grade, offer.coa === 'PROVIDED' && 'паспорт качества'].filter(Boolean).join(', ') || '—'}</td>
+            <td>{leadTimeWords(offer.leadTime) || 'не указан'}</td>
+            <td className="pr-member-offers__note">{offerNoteWords(offer)}</td>
           </tr>)}</tbody>
         </table></div>
         <Link className="pr-member-offers__compare" to={`/procurement/proposals/compare?cardId=${member.cardId}`}>Сравнить все {offered.length} →</Link>
@@ -328,7 +335,7 @@ function MemberSections({
     {/* What only a person may decide on this position: amber, like
         everything else that waits for you — red here means something broke. */}
     <Section
-      title={`Эскалации${escalations.length ? ` (${escalations.length})` : ''}`}
+      title={`Нужно ваше решение${escalations.length ? ` (${escalations.length})` : ''}`}
       meta={escalations.length
         ? <StatusBadge status="warning" tone="warning" label={`${escalations.length} ${plural(escalations.length, 'ждёт', 'ждут', 'ждут')} решения`} compact />
         : 'открытых нет'}
@@ -361,7 +368,7 @@ function MemberSections({
       // A summary while folded; open, the parts below say it themselves.
       meta={isOpen('review') ? null : reviewItem
         ? reviewBadges(reviewItem).map(badge => <StatusBadge key={badge.label} status={badge.tone} label={badge.label} tone={badge.tone} compact />)
-        : reviewLoading ? 'загружаем…' : (memberAwaitsReview(member) ? 'ждёт согласования' : 'кандидаты и RFQ')}
+        : reviewLoading ? 'загружаем…' : (memberAwaitsReview(member) ? 'ждёт согласования' : 'поставщики и текст запроса')}
       open={isOpen('review')}
       onToggle={() => onToggle('review')}
     >
@@ -370,7 +377,7 @@ function MemberSections({
           ? <ReviewItem review={review} item={reviewItem} />
           : <p className="pr-note">{reviewLoading
             ? 'Загружаем согласование…'
-            : <>Согласование по этой позиции не найдено. <Link to={`/procurement/requests/${member.cardId}/sourcing`}>Поиск и кандидаты</Link> · <Link to={`/procurement/requests/${member.cardId}/rfq`}>RFQ</Link></>}</p>}
+            : <>Согласование по этой позиции не найдено. <Link to={`/procurement/requests/${member.cardId}/sourcing`}>Поиск и кандидаты</Link> · <Link to={`/procurement/requests/${member.cardId}/rfq`}>Текст запроса</Link></>}</p>}
       </div>
     </Section>
   </div>
@@ -539,7 +546,7 @@ export function CampaignMembers({
         variant="outline"
         isDisabled={prepareRfqPending}
         onPress={() => onPrepareRfq([...selected])}
-      >{prepareRfqPending ? 'Готовим RFQ…' : `Подготовить RFQ (${selected.size})`}</Button>}
+      >{prepareRfqPending ? 'Готовим текст запроса…' : `Подготовить текст запроса (${selected.size})`}</Button>}
       {canPostToMarketplace && <Button
         size="sm"
         variant="outline"
@@ -554,7 +561,7 @@ export function CampaignMembers({
         onPress={() => onRemoveMany(removableSelected, () => setSelected(new Set()))}
       >{removeManyPending ? 'Убираем…' : `Убрать из закупки (${removableSelected.length})`}</Button>}
       <Button size="sm" variant="ghost" onPress={() => setSelected(new Set())}>Снять выбор</Button>
-      <span className="pr-muted">Искать заново — с текущими настройками закупки: глубина, движки, запросы; ненормализованные вещества сначала нормализуются. Найденное сольётся с прежним поиском; решения по кандидатам сохранятся. Вещества, где поиск уже идёт, пропускаются.{canPrepareRfq && ' Подготовить RFQ — только черновики, ничего не согласуется; у кого RFQ уже есть, те не трогаются.'}{canPostToMarketplace && ' Выставить на Echemi — только позиции с согласованным RFQ; заявки уходят по одной через общий браузер.'}{canRemove && removableSelected.length < selected.size && ' Убрать можно только позиции, по которым ещё ничего не отправлено.'}</span>
+      <span className="pr-muted">Искать заново — с текущими настройками закупки: глубина, движки, запросы; ненормализованные вещества сначала нормализуются. Найденное сольётся с прежним поиском; решения по кандидатам сохранятся. Вещества, где поиск уже идёт, пропускаются.{canPrepareRfq && ' Подготовить текст запроса — только черновики, ничего не согласуется; у кого RFQ уже есть, те не трогаются.'}{canPostToMarketplace && ' Выставить на Echemi — только позиции с согласованным RFQ; заявки уходят по одной через общий браузер.'}{canRemove && removableSelected.length < selected.size && ' Убрать можно только позиции, по которым ещё ничего не отправлено.'}</span>
       {normalizeNote && <span className="pr-members__bulk-note" role="status">{normalizeNote}</span>}
       {prepareRfqNote && <span className="pr-members__bulk-note" role="status">{prepareRfqNote}</span>}
     </div>}
@@ -567,8 +574,8 @@ export function CampaignMembers({
         <th aria-label="Развернуть" />
         <th>Вещество</th>
         <th>Этап</th>
-        <th title="Найдено кандидатов · из них с адресом · подтверждено поставщиками. Подтвердить можно и компанию без адреса, поэтому третье число бывает больше второго">Кандидаты</th>
-        <th title="Запросов отправлено → ответов получено">Запросы</th>
+        <th title="Найдено компаний · из них с адресом для запроса · подтверждено вами. Подтвердить можно и компанию без адреса, поэтому третье число бывает больше второго">Поставщики</th>
+        <th title="Запросов отправлено, ответов получено">Запросы цен</th>
         <th>Предложения</th>
         <th>Что дальше</th>
         <th aria-label="Действия" />
@@ -618,8 +625,7 @@ export function CampaignMembers({
                 {member.title}
               </button>
               <div className="pr-primary-meta">
-                <Link to={`/procurement/requests/${member.cardId}`}>#{member.cardId}</Link>
-                <span>· CAS {member.casNumber || 'не указан'}</span>
+                <span>CAS {member.casNumber || 'не указан'}</span>
                 <NormalizedMark normalized={member.normalized} />
                 {needsMarketplaceAction(member) && <span className="pr-members__flag" title="Заявка на площадке ждёт человека — раскройте строку">Echemi</span>}
               </div>
@@ -634,7 +640,7 @@ export function CampaignMembers({
                 paused={campaign.status === 'PAUSED'}
               />
             </div></td>
-            <td title={member.candidateCount ? `${member.candidateCount} найдено · ${member.contactCount || 0} с адресом · ${member.verifiedCount || 0} подтверждено` : undefined}>{foundSummary(member)}</td>
+            <td className="pr-members__found">{foundSummary(member)}</td>
             <td>{requestsSummary(member)}</td>
             <td className="pr-members__offers">
               {/* The prices open the comparison they came from: that table is
@@ -649,7 +655,7 @@ export function CampaignMembers({
                       return <span className="pr-primary-meta">{offers.offers.length} {plural(offers.offers.length, 'ответ', 'ответа', 'ответов')}, цены нет · сравнить</span>
                     }
                     return <>
-                      <strong>{summary.slice(0, 3).join(' · ')}{summary.length > 3 ? ` · ещё ${summary.length - 3}` : ''}</strong>
+                      <strong>{summary.slice(0, 2).join(' · ')}{summary.length > 2 ? ` · ещё ${summary.length - 2}` : ''}</strong>
                       <span className="pr-primary-meta">{pricedCount(offers.offers)} с ценой из {offers.offers.length} · сравнить</span>
                     </>
                   })()}
@@ -684,9 +690,9 @@ export function CampaignMembers({
               <RowMenu label={`Ещё по веществу: ${member.title}`}>
                 <Link to={`/procurement/requests/${member.cardId}`} role="menuitem">Карточка позиции</Link>
                 <Link to={`/procurement/requests/${member.cardId}/sourcing`} role="menuitem">Поиск поставщиков</Link>
-                <Link to={`/procurement/requests/${member.cardId}/rfq`} role="menuitem">RFQ</Link>
+                <Link to={`/procurement/requests/${member.cardId}/rfq`} role="menuitem">Текст запроса поставщикам</Link>
                 {offers?.offers.length > 0 && <Link to={`/procurement/proposals/compare?cardId=${member.cardId}`} role="menuitem">Сравнить предложения ({offers.offers.length})</Link>}
-                {member.escalationCount > 0 && <Link to={`/procurement/escalations?cardId=${member.cardId}`} role="menuitem">Эскалации ({member.escalationCount})</Link>}
+                {member.escalationCount > 0 && <Link to={`/procurement/escalations?cardId=${member.cardId}`} role="menuitem">Нужно ваше решение ({member.escalationCount})</Link>}
                 {canRemove && removable(member) && <button
                   type="button"
                   role="menuitem"

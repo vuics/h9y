@@ -1774,3 +1774,91 @@ a.pr-supplier-line__channel:hover { color: var(--pr-text); }
 .pr-review-rfq .pr-review-rfq__body { margin: 0; }
 .pr-review-rfq__unread { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--pr-warning); vertical-align: middle; }
 .pr-web-offers__unpriced { margin: 8px 0 0; }
+
+/* ---- laboratory pilot, 10.12.2026: read by a scientist, not a buyer ---- */
+
+/* Text size, chosen in the header and kept for the person. Most sizes here are
+   in px, so the whole section is scaled rather than each rule rewritten. */
+.procurement-host[data-font-scale="large"] .procurement-shell { zoom: 1.15; }
+.procurement-host[data-font-scale="xlarge"] .procurement-shell { zoom: 1.3; }
+.pr-font-switch { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 10px; border: 1px solid var(--pr-border); border-radius: 8px; background: var(--pr-card); }
+.pr-font-switch__label { color: var(--pr-muted); font-size: 12px; margin-right: 4px; }
+.pr-font-switch button { min-width: 30px; height: 30px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: var(--pr-text); font-family: inherit; font-weight: 600; line-height: 1; cursor: pointer; }
+.pr-font-switch button:hover { background: var(--pr-surface-muted); }
+.pr-font-switch button.is-on { background: var(--pr-text); color: var(--pr-bg); }
+.pr-font-switch__normal { font-size: 13px; }
+.pr-font-switch__large { font-size: 16px; }
+.pr-font-switch__xlarge { font-size: 20px; }
+
+/* The first screen: one large press, the purchases under it. */
+.pr-start--folded { text-align: left; max-width: none; margin: 4px 0 0; }
+.pr-start__big { display: flex; align-items: center; gap: 18px; width: 100%; padding: 22px 28px; border: 0; border-radius: 16px; background: var(--pr-accent); color: var(--primary-foreground, #fff); text-align: left; font: inherit; cursor: pointer; box-shadow: 0 4px 16px rgba(15, 23, 42, .12); transition: transform .12s ease, box-shadow .12s ease; }
+.pr-start__big:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(15, 23, 42, .16); }
+.pr-start__big:focus-visible { outline: 3px solid var(--pr-progress); outline-offset: 3px; }
+.pr-start__big span { display: flex; flex-direction: column; gap: 2px; }
+.pr-start__big b { font-size: 24px; letter-spacing: -.01em; }
+.pr-start__big small { font-size: 14px; opacity: .8; }
+
+/* A purchase's status in words instead of a coloured bar. */
+.pr-phase-text { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-size: 17px; font-weight: 600; color: var(--pr-text); }
+.pr-phase-text__sep { color: var(--pr-muted); font-weight: 400; }
+.pr-phase-text__part { display: inline-flex; align-items: center; gap: 6px; margin: -4px -8px; padding: 4px 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.pr-phase-text__part:hover { background: var(--pr-surface-muted); text-decoration: underline; }
+.pr-phase-text__part.is-on { border-color: var(--pr-muted); background: var(--pr-surface-muted); }
+.pr-phase-text__part b { font-variant-numeric: tabular-nums; }
+.pr-phase-text i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.pr-phase-text i.is-done, .pr-phase-text i.is-priced { background: #2f855a; }
+.pr-phase-text i.is-answered { background: #3b7fb6; }
+.pr-phase-text i.is-waiting, .pr-phase-text i.is-searching { background: var(--pr-progress); }
+.pr-phase-text i.is-review { background: #c08a1e; }
+.pr-phase-text i.is-failed { background: var(--pr-danger); }
+.pr-phase-text i.is-skipped { background: var(--pr-muted); }
+.pr-purchase .pr-phase-text { font-size: 15px; }
+
+/* Where a supplier is from. */
+.pr-supplier-name { display: inline-flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pr-supplier-name__title { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-weight: 600; }
+.pr-supplier-name__meta { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; }
+.pr-origin { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.pr-origin__flag { font-size: 15px; line-height: 1; }
+.pr-origin--russia { color: #2f6b3f; }
+.pr-origin--friendly { color: var(--pr-muted); }
+.pr-origin--unfriendly { color: var(--pr-danger); }
+.pr-origin--unknown { color: var(--pr-muted); font-style: italic; }
+.pr-primary-meta .pr-origin { margin-right: 6px; }
+.pr-market-badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; background: var(--pr-purple-soft); color: var(--pr-purple); font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+/* One row per seller, its packs folded. */
+.pr-packs-toggle { display: flex; align-items: center; gap: 3px; margin-top: 3px; padding: 0; border: 0; background: none; color: var(--pr-accent); font: inherit; font-size: 12px; cursor: pointer; }
+.pr-packs-toggle:hover { text-decoration: underline; }
+.pr-web-sellers__pack td { background: var(--pr-surface-muted); }
+.pr-web-sellers__pack td:first-child { padding-left: 28px; }
+
+/* A score with why it is what it is. */
+.pr-review-score { min-width: 190px; max-width: 280px; }
+.pr-review-score__why { margin: 6px 0 2px; color: var(--pr-muted); font-size: 12px; line-height: 1.35; }
+.pr-review-score__method { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
+
+/* Counters said in words. */
+.pr-members__found { white-space: normal; min-width: 130px; line-height: 1.35; }
+.pr-purchase .pr-phase-text { flex-direction: column; align-items: flex-start; gap: 2px; }
+.pr-purchase .pr-phase-text__sep { display: none; }
+.pr-member-offers__basis small { display: block; color: var(--pr-muted); font-size: 11px; line-height: 1.3; max-width: 190px; }
+.pr-packs-toggle { white-space: nowrap; }
+.pr-member-offers__note { min-width: 120px; }
+/* Enlarged, the section gives its side margins to the tables. */
+.procurement-host[data-font-scale="large"] .procurement-shell,
+.procurement-host[data-font-scale="xlarge"] .procurement-shell { padding-left: 12px; padding-right: 12px; }
+.procurement-host[data-font-scale] .pr-members__offers { max-width: 300px; }
+/* An opened position never widens the positions table: its own tables scroll. */
+.pr-members__details .pr-member-suppliers { width: 0; min-width: 100%; }
+
+/* Decisions grouped by what they do: «Написать» sends a price request,
+   «Не писать» sends nothing. People asked which choice starts a letter. */
+.pr-review-verdicts { gap: 6px; }
+.pr-review-verdicts__group { display: flex; flex-direction: column; gap: 3px; padding-left: 8px; border-left: 2px solid var(--pr-border); }
+.pr-review-verdicts__group--write { border-left-color: #2f6b45; }
+.pr-review-verdicts__title { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--pr-muted); }
+.pr-review-verdicts__group--write .pr-review-verdicts__title { color: #2f6b45; }
+.pr-review-verdicts__warn { font-size: 10px; color: var(--pr-danger); }
+.pr-review-bulk__total { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #2f6b45; font-weight: 600; }

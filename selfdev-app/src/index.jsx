@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import ReactDOM from 'react-dom/client';
 import 'semantic-ui-css/semantic.min.css'
 import './index.css';
-import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { Loader, } from 'semantic-ui-react'
 
@@ -13,6 +13,8 @@ import { ConditionalXmppProvider } from './components/XmppContext'
 import UmamiLoader from './components/UmamiLoader'
 import { ExtensionProvider } from './extensions/registry/ExtensionContext'
 import ExtensionRoute from './extensions/registry/ExtensionRoute'
+import { useProcurementOnly } from './extensions/registry/useProcurementOnly'
+import { PROCUREMENT_HOME } from './extensions/registry/buyerMode'
 
 import Home from './Home'
 
@@ -81,6 +83,21 @@ const Private = ({ children }) => {
 }
 
 
+
+/** A platform page: a buyer who has access only to purchases is taken to
+ * them instead — after signing in too, since the start page is one of these. */
+const PlatformPage = ({ children }) => {
+  const { procurementOnly, loading } = useProcurementOnly()
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+        <Loader active inline="centered" size="large" />
+      </div>
+    )
+  }
+  if (procurementOnly) return <Navigate to={PROCUREMENT_HOME} replace />
+  return children
+}
 
 const Secret = ({ children }) => {
   const { user } = useIndexContext()
@@ -221,28 +238,28 @@ function Index () {
         <Route path="/logout" element={<Logout />}/>
 
         { conf.dash.enable && (
-          <Route path="/dash" element={(<Private> <Dash /> </Private>)}/>
+          <Route path="/dash" element={(<Private><PlatformPage> <Dash /> </PlatformPage></Private>)}/>
         )}
         { conf.hive.enable && (
-          <Route path="/hive" element={(<Private> <Hive/> </Private>)}/>
+          <Route path="/hive" element={(<Private><PlatformPage> <Hive/> </PlatformPage></Private>)}/>
         )}
         { conf.chat.enable && (
           <Route path="/chat" element={(<Private> <Chat /> </Private>)}/>
         )}
         { conf.map.enable && (
-          <Route path="/map" element={(<Private> <Map /> </Private>)}/>
+          <Route path="/map" element={(<Private><PlatformPage> <Map /> </PlatformPage></Private>)}/>
         )}
         { conf.omni.enable && (
-          <Route path="/omni" element={(<Private> <Omni/> </Private>)}/>
+          <Route path="/omni" element={(<Private><PlatformPage> <Omni/> </PlatformPage></Private>)}/>
         )}
         { conf.data.enable && (
-          <Route path="/data" element={(<Private> <Data/> </Private>)}/>
+          <Route path="/data" element={(<Private><PlatformPage> <Data/> </PlatformPage></Private>)}/>
         )}
         { conf.o11y.enable && hasProfile(['all', 'h9y', 'logs', 'metrics']) && (
-          <Route path="/o11y" element={(<Private> <O11y /> </Private>)}/>
+          <Route path="/o11y" element={(<Private><PlatformPage> <O11y /> </PlatformPage></Private>)}/>
         )}
         { conf.apps.enable && (
-          <Route path="/apps" element={(<Private> <Apps/> </Private>)}/>
+          <Route path="/apps" element={(<Private><PlatformPage> <Apps/> </PlatformPage></Private>)}/>
         )}
 
         <Route path="/procurement/*" element={(<Private><ExtensionRoute id="procurement" /></Private>)}/>

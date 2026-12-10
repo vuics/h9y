@@ -78,7 +78,7 @@ export default function EscalationsPage() {
   const request = { ...filters, status }
   const query = useQuery({ queryKey: procurementKeys.escalations(request), queryFn: ({ signal }) => procurementApi.escalations(request, signal), keepPreviousData: true })
   return <div className="pr-stack">
-    <div className="pr-section-heading"><div><h2>Эскалации</h2><p>Решения, которые агент не вправе принимать без вас. Переписка раскрывается прямо здесь.</p></div></div>
+    <div className="pr-section-heading"><div><h2>Нужно ваше решение</h2><p>Решения, которые агент не вправе принимать без вас. Переписка раскрывается прямо здесь.</p></div></div>
     <PendingApprovals />
     <ListFilters
       filters={{ ...filters, status }}

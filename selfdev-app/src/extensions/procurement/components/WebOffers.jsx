@@ -1,28 +1,29 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { procurementApi } from '../api/client'
 import { procurementKeys } from '../api/queryKeys'
 import { bulkSellers, priceStrip, unpricedSellers, webOfferRows } from '../lib/memberSteps'
-import { ExternalLink, Refresh } from './icons'
+import { deliveryWords, groupPacksBySeller, humanPrice, moneyWords, packsWord } from '../lib/offers'
+import { ChevronDown, ChevronRight, ExternalLink, Refresh } from './icons'
+import { SupplierName } from './SupplierOrigin'
 
-const AVAILABILITY = { IN_STOCK: 'в наличии', ON_ORDER: 'под заказ', OUT_OF_STOCK: 'нет в наличии' }
+/** "6 480 рублей (≈ …)" for the pack as published. */
+export const webOfferPrice = offer => (offer.amount != null ? humanPrice({ amount: offer.amount, currency: offer.currency }) : 'цена не указана')
 
-const money = (value, currency) => `${Number(value).toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ${currency === 'RUB' ? '₽' : currency || ''}`.trim()
-
-export const webOfferPrice = offer => (offer.amount != null ? money(offer.amount, offer.currency) : 'цена не указана')
-
+/** "64,8 рубля за 1 г". */
 export const webOfferUnitPrice = offer =>
-  (offer.unitPrice != null ? `${money(offer.unitPrice, offer.currency)}/${offer.unit}` : null)
+  (offer.unitPrice != null ? humanPrice({ amount: offer.unitPrice, currency: offer.currency, unit: offer.unit }) : null)
 
-export const webOfferStock = offer => AVAILABILITY[offer.availability] || null
+/** "в наличии, срок не указан". */
+export const webOfferStock = offer => (offer.availability && offer.availability !== 'UNKNOWN' ? deliveryWords(offer) : null)
 
 /** Each price a point on one log scale: an odd one is seen before it is believed.
  * The table below holds the same prices for whoever does not read the strip. */
 function PriceStrip({ rows }) {
   const strip = priceStrip(rows)
   if (!strip) return null
-  const perUnit = value => `${money(value, strip.currency)}/${strip.unit}`
+  const perUnit = value => `${moneyWords(value, strip.currency)} за 1 ${strip.unit}`
   return <figure className="pr-price-strip" aria-label={`Распределение цен: от ${perUnit(strip.min)} до ${perUnit(strip.max)}, медиана ${perUnit(strip.median)}`}>
     <span className="pr-price-strip__end">{perUnit(strip.min)}</span>
     <div className="pr-price-strip__track">
@@ -40,6 +41,57 @@ function PriceStrip({ rows }) {
     </div>
     <span className="pr-price-strip__end">{perUnit(strip.max)}</span>
   </figure>
+}
+
+/** One cell of a pack: its price as a link to the page it was read on. */
+function PackPrice({ offer }) {
+  return offer.url
+    ? <a href={offer.url} target="_blank" rel="noreferrer" title={offer.quote}>{webOfferPrice(offer)} <ExternalLink size={12} /></a>
+    : webOfferPrice(offer)
+}
+
+/** One row per seller: «Sigma-Aldrich ×4» was four rows of one company.
+ * Its cheapest pack per gram stands in the row; the others unfold under
+ * «4 фасовки». Russian sellers first, unfriendly countries last. */
+function SellerTable({ rows }) {
+  const [open, setOpen] = useState(() => new Set())
+  const toggle = key => setOpen(current => {
+    const next = new Set(current)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    return next
+  })
+  const sellers = groupPacksBySeller(rows)
+  return <div className="pr-table-wrap"><table className="pr-table pr-member-offers__table pr-web-sellers">
+    <thead><tr><th>Продавец</th><th>Цена</th><th>Фасовка</th><th>Цена за 1 г или 1 мл</th><th>Чистота</th><th>Наличие и срок</th></tr></thead>
+    <tbody>{sellers.map(seller => {
+      const unfolded = open.has(seller.key)
+      const rest = seller.packs.slice(1)
+      return <React.Fragment key={seller.key}>
+        <tr className={unfolded ? 'is-open' : undefined}>
+          <td><SupplierName name={seller.seller} country={seller.country} website={seller.website || seller.best.url} marketplace={seller.marketplace} /></td>
+          <td className="pr-member-offers__price"><PackPrice offer={seller.best} /></td>
+          <td>
+            {seller.best.pack || '—'}
+            {rest.length > 0 && <button type="button" className="pr-packs-toggle" aria-expanded={unfolded} onClick={() => toggle(seller.key)}>
+              {unfolded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}{unfolded ? 'свернуть' : `ещё ${rest.length}, всего ${packsWord(seller.count)}`}
+            </button>}
+          </td>
+          <td>{webOfferUnitPrice(seller.best) || '—'}</td>
+          <td>{seller.best.purity || '—'}</td>
+          <td>{webOfferStock(seller.best) || 'срок не указан'}</td>
+        </tr>
+        {unfolded && rest.map(offer => <tr key={`${offer.candidateId}-${offer.id}`} className="pr-web-sellers__pack">
+          <td><span className="pr-muted">та же компания</span></td>
+          <td className="pr-member-offers__price"><PackPrice offer={offer} /></td>
+          <td>{offer.pack || '—'}</td>
+          <td>{webOfferUnitPrice(offer) || '—'}</td>
+          <td>{offer.purity || '—'}</td>
+          <td>{webOfferStock(offer) || 'срок не указан'}</td>
+        </tr>)}
+      </React.Fragment>
+    })}</tbody>
+  </table></div>
 }
 
 /** Prices a position's candidates publish on their sites. Read when opened: the
@@ -78,27 +130,12 @@ export function WebOffers({ cardId, runId = null }) {
   return <div className="pr-member-offers pr-web-offers">
     <p className="pr-note">Как опубликовано на странице; это не коммерческое предложение, наличие и цену подтвердит поставщик.</p>
     <PriceStrip rows={priced} />
-    {priced.length > 0 && <div className="pr-table-wrap"><table className="pr-table pr-member-offers__table">
-      <thead><tr><th>Продавец</th><th>Цена</th><th>Фасовка</th><th>За единицу</th><th>Чистота</th><th>Бренд</th><th>Наличие</th></tr></thead>
-      <tbody>{priced.map(offer => <tr key={`${offer.candidateId}-${offer.id}`}>
-        <td>{offer.seller}</td>
-        <td className="pr-member-offers__price">
-          {offer.url
-            ? <a href={offer.url} target="_blank" rel="noreferrer" title={offer.quote}>{webOfferPrice(offer)} <ExternalLink size={12} /></a>
-            : webOfferPrice(offer)}
-        </td>
-        <td>{offer.pack || '—'}</td>
-        <td>{webOfferUnitPrice(offer) || '—'}</td>
-        <td>{offer.purity || '—'}</td>
-        <td>{offer.brand || '—'}</td>
-        <td>{webOfferStock(offer) || '—'}</td>
-      </tr>)}</tbody>
-    </table></div>}
+    {priced.length > 0 && <SellerTable rows={priced} />}
     {unpriced.length > 0 && <p className="pr-note pr-web-offers__unpriced">
       Без цены на сайте: {unpriced.map((item, index) => <React.Fragment key={item.candidateId}>
         {index > 0 && ', '}
         {item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.seller}</a> : item.seller}
-        {[item.packs > 1 && `${item.packs} фас.`, webOfferStock(item)].filter(Boolean).length > 0 && ` (${[item.packs > 1 && `${item.packs} фас.`, webOfferStock(item)].filter(Boolean).join(', ')})`}
+        {[item.packs > 1 && packsWord(item.packs), webOfferStock(item)].filter(Boolean).length > 0 && ` (${[item.packs > 1 && packsWord(item.packs), webOfferStock(item)].filter(Boolean).join(', ')})`}
       </React.Fragment>)}
     </p>}
     {bulk.length > 0 && <p className="pr-note pr-web-offers__unpriced">

@@ -26,7 +26,7 @@ const CAMPAIGN_STATUS = {
 const SETTING = {
   reach: 'Довести до',
   channels: 'Каналы',
-  approve_rfq: 'Согласовать RFQ перед отправкой',
+  approve_rfq: 'Согласовать текст запроса перед отправкой',
   confirm_candidates: 'Проверять найденных поставщиков',
   draft_first: 'Показывать каждое письмо',
   max_results: 'Источников на вещество',
@@ -55,11 +55,11 @@ const plural = (count, one, few, many) => {
 
 const ERRORS = {
   SOURCING_REVIEW_REQUIRED: 'нет права подтверждать поставщиков',
-  CARD_WRITE_REQUIRED: 'нет права согласовывать RFQ',
+  CARD_WRITE_REQUIRED: 'нет права согласовывать текст запроса',
   CARD_NOT_NORMALIZED: 'карточка не нормализована',
   RFQ_NOT_READY: 'карточка не нормализована',
   CARD_INCOMPLETE: 'в карточке не заполнены поля',
-  RFQ_NOT_PREPARED: 'RFQ не подготовлен',
+  RFQ_NOT_PREPARED: 'Текст запроса не подготовлен',
 }
 
 const substance = event => event.data?.title || (event.cardId ? `#${event.cardId}` : '')
@@ -94,7 +94,7 @@ const KINDS = {
     text: event => {
       const done = []
       if (event.data?.verified) done.push(`подтвердил ${event.data.verified} ${plural(event.data.verified, 'компанию', 'компании', 'компаний')}`)
-      if (event.data?.rfqApproved) done.push('согласовал RFQ')
+      if (event.data?.rfqApproved) done.push('согласовал текст запроса')
       const errors = (event.data?.errors || []).map(code => ERRORS[code] || code)
       const left = errors.length ? `; не сделано: ${errors.join(', ')}` : ''
       return `Агент по ${substance(event)}: ${done.join(', ') || 'ничего не сделал'}${left}`

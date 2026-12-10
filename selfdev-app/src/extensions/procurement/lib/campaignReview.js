@@ -5,7 +5,7 @@ export const VERDICTS = [
   ['VERIFIED_DISTRIBUTOR', 'Дистрибьютор'],
   // Write to them for a price without vouching for who they are: the company
   // enters the directory unverified, and its offer says so.
-  ['PRICE_REQUEST', 'Запросить цену'],
+  ['PRICE_REQUEST', 'Только запросить цену'],
   ['NEEDS_MORE_EVIDENCE', 'Нужны доказательства'],
   ['REJECTED', 'Отклонить'],
 ]
@@ -62,6 +62,34 @@ export const CONCLUDED = new Set(['MANUFACTURER', 'BOTH', 'DISTRIBUTOR'])
  * role for Dayang Chem under one substance visibly cleared it under another.
  */
 export const verdictKey = (cardId, candidateId) => `${cardId}:${candidateId}`
+
+// Which verdicts send a request: the screen groups the choices by this, so a
+// person sees what each one does before picking it. Mirrors PROMOTING_DECISIONS
+// in h9y-procurement src/campaign/review.py.
+export const WRITING_VERDICTS = new Set(['VERIFIED_MANUFACTURER', 'VERIFIED_DISTRIBUTOR', 'PRICE_REQUEST'])
+
+export const VERDICT_GROUPS = [
+  { id: 'write', label: 'Написать', hint: 'запрос цены уйдёт по найденным контактам' },
+  { id: 'skip', label: 'Не писать', hint: 'компании ничего не отправляем' },
+].map(group => ({
+  ...group,
+  verdicts: VERDICTS.filter(([value]) => WRITING_VERDICTS.has(value) === (group.id === 'write')),
+}))
+
+/** How many companies of these positions will be written to, as things stand on
+ * screen: the choice made here, else the verdict already recorded. A company
+ * without a single contact is not counted — there is nowhere to write. */
+export function writtenToCount(items = [], verdicts = {}) {
+  let count = 0
+  for (const item of items) {
+    for (const candidate of item.candidates || []) {
+      const decided = candidate.reviewDecision && candidate.reviewDecision !== 'UNREVIEWED' ? candidate.reviewDecision : undefined
+      const verdict = verdicts[verdictKey(item.cardId, candidate.candidateId)] ?? decided
+      if (WRITING_VERDICTS.has(verdict) && candidate.contactCount > 0) count += 1
+    }
+  }
+  return count
+}
 
 const BLOCKED_LABEL = {
   STAGE_QUEUED: 'ещё не искали',
@@ -144,12 +172,29 @@ export function reviewBadges(item) {
   const approved = item.candidates.filter(candidate => WRITTEN_TO.has(candidate.reviewDecision)).length
   if (open && !item.blockedBy) badges.push({ tone: 'warning', label: `${open} на решении` })
   if (approved) badges.push({ tone: 'complete', label: `компаний подтверждено: ${approved}` })
-  if (item.rfq?.status === 'APPROVED') badges.push({ tone: 'complete', label: 'RFQ согласован' })
-  else if (item.rfq?.documentFingerprint) badges.push({ tone: 'warning', label: 'RFQ ждёт согласования' })
-  else if (item.rfq) badges.push({ tone: 'muted', label: 'RFQ не подготовлен' })
+  if (item.rfq?.status === 'APPROVED') badges.push({ tone: 'complete', label: 'Текст запроса согласован' })
+  else if (item.rfq?.documentFingerprint) badges.push({ tone: 'warning', label: 'Текст запроса ждёт согласования' })
+  else if (item.rfq) badges.push({ tone: 'muted', label: 'Текст запроса не подготовлен' })
   if (item.blockedBy && !PAST_APPROVAL.has(item.blockedBy) && !badges.length) {
     badges.push({ tone: 'muted', label: blockedText(item.blockedBy) })
   }
   if (!badges.length) badges.push({ tone: 'muted', label: 'нечего согласовывать' })
   return badges
 }
+
+/** Why a candidate scored what it did, in a line beside its score: 30 and 10
+ * out of 100 read as arbitrary without it (laboratory pilot, 10.12.2026). The
+ * points themselves are fixed rules, set out on the methodology page. */
+export function scoreReason(candidate = {}) {
+  const score = Number(candidate.score) || 0
+  const level = score >= 70
+    ? 'высокая: компания и вещество подтверждены несколькими источниками'
+    : score >= 40
+      ? 'средняя: часть сведений не подтверждена'
+      : 'низкая: о компании мало подтверждённых сведений'
+  const plus = (candidate.signals || [])[0]
+  const minus = (candidate.risks || [])[0]
+  return [`Оценка ${level}.`, plus && `Есть: ${lowerFirst(plus)}.`, minus && `Минус: ${lowerFirst(minus)}.`].filter(Boolean).join(' ')
+}
+
+const lowerFirst = text => String(text).replace(/\.$/, '').replace(/^./, letter => letter.toLocaleLowerCase('ru'))

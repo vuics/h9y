@@ -44,12 +44,12 @@ const REACH_STEPS = [
   {
     id: 'OUTREACH',
     label: '+ разослать запросы и начать переговоры',
-    detail: 'Останавливается на одном экране согласования: кому пишем и что спрашиваем.',
+    detail: 'Запросы цен уходят сами. Если ниже отмечено согласование — сначала один экран: кому пишем и что спрашиваем.',
   },
   {
     id: 'NEGOTIATION',
     label: '+ вести переговоры до сравнимых предложений',
-    detail: 'Агент ведёт переписку сам. Закупочных решений он не принимает: где нужно суждение — эскалация специалисту.',
+    detail: 'Агент ведёт переписку сам. Закупочных решений он не принимает: где нужно суждение, спросит вас в разделе «Нужно ваше решение».',
   },
 ]
 
@@ -64,7 +64,9 @@ const mutationMessage = error => error?.response?.data?.message || error?.messag
 
 // The last launch's choices become the next launch's defaults, so a
 // purchaser who settled on "no approvals, e-mail and Echemi" sets it once.
-const LAST_PLAN_KEY = 'procurement.lastCampaignPlan'
+// v2: approvals became opt-in. A plan remembered under the old key carried
+// them switched on only because that was the default then.
+const LAST_PLAN_KEY = 'procurement.lastCampaignPlan.v2'
 
 function readLastPlan() {
   try { return JSON.parse(window.localStorage.getItem(LAST_PLAN_KEY) || 'null') || {} } catch { return {} }
@@ -125,9 +127,9 @@ export function CampaignLaunchPanel({
   const settings = profileSettings(sharedSettings, sourcing.profileId)
   const [reach, setReach] = useState(plan?.reach || 'OUTREACH')
   const [channels, setChannels] = useState(plan?.channels || ['EMAIL', 'WHATSAPP', 'ECHEMI', 'WEB_FORM'])
-  const [approveRfq, setApproveRfq] = useState(plan?.approveRfq ?? true)
+  const [approveRfq, setApproveRfq] = useState(plan?.approveRfq ?? false)
   const [draftFirst, setDraftFirst] = useState(plan?.draftFirst ?? false)
-  const [confirmCandidates, setConfirmCandidates] = useState(plan?.confirmCandidates ?? true)
+  const [confirmCandidates, setConfirmCandidates] = useState(plan?.confirmCandidates ?? false)
   // The stored plan's search settings can only be read once the query and
   // engine lists have loaded; seeded then, once.
   const seeded = useRef(false)
@@ -228,7 +230,7 @@ export function CampaignLaunchPanel({
       <p>
         <strong>{REACH_SHORT[reach]}</strong>
         {sendsAnything && <> · {channels.map(id => CHANNELS.find(([value]) => value === id)?.[1] || id).join(', ') || 'нет каналов'}</>}
-        {sendsAnything && <> · {[confirmCandidates && 'проверка поставщиков', approveRfq && 'согласование RFQ', draftFirst && 'каждое письмо'].filter(Boolean).join(', ') || 'без согласований'}</>}
+        {sendsAnything && <> · {[confirmCandidates && 'проверка поставщиков', approveRfq && 'согласование текста запроса', draftFirst && 'каждое письмо'].filter(Boolean).join(', ') || 'без согласований, агент сам дойдёт до предложений'}</>}
       </p>
       <Button variant="ghost" size="sm" onPress={() => setExpanded(true)}>Изменить параметры</Button>
     </div>}
@@ -266,21 +268,21 @@ export function CampaignLaunchPanel({
       </fieldset>
 
       <fieldset className="pr-campaign-approval">
-        <legend>Где спрашивать</legend>
+        <legend>Согласования (по умолчанию выключены)</legend>
         <label>
           <input type="checkbox" checked={confirmCandidates} disabled={start.isPending} onChange={event => setConfirmCandidates(event.target.checked)} />
           <span><strong>Проверять найденных поставщиков перед рассылкой</strong>Вы подтверждаете каждую найденную компанию как производителя или дистрибьютора. Если снять — агент сам примет роль, к которой пришли доказательства; компании с неясной ролью он не трогает и не пишет им.</span>
         </label>
         <label>
           <input type="checkbox" checked={approveRfq} disabled={start.isPending} onChange={event => setApproveRfq(event.target.checked)} />
-          <span><strong>Согласовать RFQ перед первой отправкой</strong>Один экран на всю закупку: кому пишем и что спрашиваем. Это согласование покрывает всю рассылку, включая заявки на площадках.</span>
+          <span><strong>Согласовать текст запроса перед первой отправкой</strong>Один экран на всю закупку: кому пишем и что спрашиваем. Это согласование покрывает всю рассылку, включая заявки на площадках.</span>
         </label>
         <label>
           <input type="checkbox" checked={draftFirst} disabled={start.isPending} onChange={event => setDraftFirst(event.target.checked)} />
-          <span><strong>Показывать каждое письмо до отправки</strong>Сверх согласования RFQ. В большой закупке это возвращает работу по письму за письмом — включайте, когда переписка идёт с новой площадкой.</span>
+          <span><strong>Показывать каждое письмо до отправки</strong>Сверх согласования текста запроса. В большой закупке это возвращает работу по письму за письмом — включайте, когда переписка идёт с новой площадкой.</span>
         </label>
       </fieldset>
-      {!confirmCandidates && !approveRfq && !draftFirst && <p className="pr-note">Все проверки сняты: закупка сама пройдёт от поиска до отправленных запросов. Вы увидите результат на странице закупки; компании с неясной ролью останутся на согласовании.</p>}
+      {!confirmCandidates && !approveRfq && !draftFirst && <p className="pr-note">Без согласований: агент сам найдёт поставщиков, отправит запросы цен и соберёт коммерческие предложения. Компании, роль которых по найденным данным неясна, он не трогает — они останутся вам на решение. Отметьте пункты выше, если хотите проверить, кому и что уйдёт.</p>}
     </>}
 
     <SourcingSettings

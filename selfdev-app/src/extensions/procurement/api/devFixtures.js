@@ -94,17 +94,102 @@ export const sourcingEngines = {
 export function sourcingFixtureForCard(cardId) {
   // 90001 is the purchase's position with prices on sites.
   if (String(cardId) === '90001') return { ...sourcingRun, cardId: 90001, ratingMode: 'SELLER' }
+  if (String(cardId) === '90011') return labRun
   return String(cardId) === String(sourcingRun.cardId) ? sourcingRun : null
 }
 
 export function sourcingFixtureById(runId) {
   if (String(runId) === 'SRC-RUN-90001') return sourcingFixtureForCard(90001)
+  if (String(runId) === LAB_RUN_ID) return labRun
   return String(runId) === sourcingRun.id ? sourcingRun : null
+}
+
+
+// A laboratory purchase as a laboratory pilot saw it on 10.12.2026
+// (CMP-F773DBBEEC): ten simple reagents, nine waiting for approval, one
+// failed; sodium sulfate found at a Russian maker, on Ozon, at Sigma-Aldrich in
+// four packs, in China in yuan, in India and in Estonia.
+const LAB_RUN_ID = 'SRC-RUN-90011'
+const labOffer = (id, pack, amount, currency, unitPrice, unit, extra = {}) => ({
+  id, product: 'Натрий сернокислый безводный', price: String(amount), amount, currency, pack, unitPrice, unit,
+  purity: 'ч.д.а.', availability: 'IN_STOCK', brand: null, quote: `${pack} — ${amount} ${currency}`, url: `https://${id.toLowerCase()}.example.invalid/`, ...extra,
+})
+const labCandidate = (id, name, country, website, score, signals, risks, webOffers) => ({
+  id, name, aliases: [], country, website, role: 'MANUFACTURER', score,
+  preliminaryStatus: score >= 70 ? 'GREEN' : score >= 20 ? 'YELLOW' : 'RED', reviewDecision: 'UNREVIEWED',
+  reliabilitySignals: signals.map(([text, points]) => ({ text, points, potential: 0 })),
+  riskSignals: risks.map(([text, points]) => ({ text, points, potential: 0 })),
+  evidenceGaps: [{ text: 'Производственная площадка', points: 0, potential: 25 }],
+  contacts: [{ channel: 'email', address: `sales@${id.toLowerCase()}.example.invalid`, sourceUrl: website, retrievedAt: ago(30), discoveredBy: 'SITE_PROBE' }],
+  sourceIds: [], evidence: [], reviewHistory: [], webOffers,
+})
+const labRun = {
+  id: LAB_RUN_ID, cardId: 90011, requestedCas: '7757-82-6', requestedProductName: 'Натрия сульфат безводный', status: 'COMPLETED', ratingMode: 'SELLER',
+  queryPlan: ['натрия сульфат безводный купить', '7757-82-6 реактив купить'], sources: [],
+  candidates: [
+    labCandidate('CAND-LOBA', 'Loba Chemie Pvt. Ltd.', 'IN', 'https://lobachemie.example.invalid', 30,
+      [['Вещество с точным CAS на собственном сайте компании', 30]], [],
+      [labOffer('LOBA-500', '500 г', 450, 'INR', 0.9, 'г', { availability: 'ON_ORDER' })]),
+    labCandidate('CAND-REACHEM', 'ООО «Реахим-Сервис»', 'RU', 'https://reachem-service.example.invalid', 20,
+      [['Вещество упомянуто сторонним каталогом', 10], ['Сведения подтверждены независимым доменом', 10]], [],
+      [labOffer('REACHEM-1KG', '1 кг', 690, 'RUB', 0.69, 'г'), labOffer('REACHEM-5KG', '5 кг', 3100, 'RUB', 0.62, 'г', { availability: 'ON_ORDER' })]),
+    labCandidate('CAND-SIGMA', 'Sigma-Aldrich', 'US', 'https://sigmaaldrich.example.invalid', 10,
+      [['Вещество упомянуто сторонним каталогом', 10]], [],
+      [
+        labOffer('SIGMA-25', '25 г', 3120, 'RUB', 124.8, 'г', { brand: 'Sigma-Aldrich', purity: '≥99%' }),
+        labOffer('SIGMA-100', '100 г', 6480, 'RUB', 64.8, 'г', { brand: 'Sigma-Aldrich', purity: '≥99%' }),
+        labOffer('SIGMA-500', '500 г', 14900, 'RUB', 29.8, 'г', { brand: 'Sigma-Aldrich', purity: '≥99%', availability: 'ON_ORDER' }),
+        labOffer('SIGMA-1KG', '1 кг', 22400, 'RUB', 22.4, 'г', { brand: 'Sigma-Aldrich', purity: '≥99%', availability: 'ON_ORDER' }),
+      ]),
+    labCandidate('CAND-MERCK', 'Merck KGaA', 'DE', 'https://merck.example.invalid', 10,
+      [['Вещество упомянуто сторонним каталогом', 10]], [],
+      [labOffer('MERCK-500', '500 г', 96.4, 'EUR', 0.1928, 'г', { brand: 'Supelco' })]),
+    labCandidate('CAND-TALLINN', 'Tallinn Chemicals OÜ', 'EE', 'https://tallinnchem.example.invalid', 10,
+      [['Вещество упомянуто сторонним каталогом', 10]], [],
+      [labOffer('TALLINN-1KG', '1 кг', 38, 'EUR', 0.038, 'г')]),
+    labCandidate('CAND-MACKLIN', 'Shanghai Macklin Biochemical', 'CN', 'https://macklin.example.invalid', 5,
+      [['Вещество упомянуто сторонним каталогом', 10]], [['Найдена только B2B-площадка', -5]],
+      [labOffer('MACKLIN-1KG', '1 кг', 98.64, '¥', 0.09864, 'г', { availability: 'UNKNOWN' })]),
+    { ...labCandidate('CAND-OZON', 'Химмаркет (Ozon)', null, 'https://www.ozon.ru/seller/himmarket-1', 5,
+      [['Вещество с точным названием в листинге', 5]], [],
+      [labOffer('OZON-500', '500 г', 389, 'RUB', 0.778, 'г', { url: 'https://www.ozon.ru/product/natriy-sulfat-bezvodnyy-500-g-1' })]), role: 'DISTRIBUTOR' },
+  ],
+  errors: [], initiatedByPrincipalKey: 'USER:fixture-buyer', createdAt: ago(30), updatedAt: ago(28), completedAt: ago(28), automaticVerification: false,
+  progress: { stage: 'COMPLETED', discoveredSources: 18, processedSources: 18, percent: 100, sourceStatusCounts: { ANALYZED: 18 }, evidenceSources: 12, retryableSources: 0 },
+}
+const labReagents = [
+  ['Изопропанол', '67-63-0', 4, 2], ['Ацетон', '67-64-1', 3, 1], ['Натрия хлорид', '7647-14-5', 3, 2],
+  ['Калия дигидрофосфат', '7778-77-0', 2, 1], ['Этанол 96%', '64-17-5', 3, 1], ['Гексан', '110-54-3', 2, 1],
+  ['Толуол', '108-88-3', 2, 1], ['Кислота серная', '7664-93-9', 3, 1],
+]
+const labCampaign = {
+  campaignId: 'CMP-F773DEMO',
+  title: 'Натрия сульфат безводный и ещё 9',
+  status: 'AWAITING_REVIEW',
+  reach: 'OUTREACH',
+  importId: 'IMP-F773DEMO',
+  progress: { total: 10, settled: 10, awaitingReview: 9, failed: 1, byStage: { AWAITING_REVIEW: 9, FAILED: 1 }, phases: { review: 9, failed: 1 }, candidateTotal: 29, contactTotal: 12, verifiedTotal: 0, requestTotal: 0, responseTotal: 0 },
+  createdAt: ago(30),
+  updatedAt: ago(28),
+  completedAt: ago(28),
+  plan: { reach: 'OUTREACH', channels: ['EMAIL', 'WEB_FORM'], approveRfq: true, confirmCandidates: true, draftFirst: true, maxResults: 10, engineIds: null, queryTemplateIds: null, siteProbe: true },
+  errors: [],
+  events: [
+    { at: ago(28), kind: 'STATUS', actor: null, cardId: null, data: { status: 'AWAITING_REVIEW' } },
+    { at: ago(30), kind: 'CREATED', actor: 'user:demo', cardId: null, data: { cards: 10, plan: { reach: 'OUTREACH' } } },
+  ],
+  cancelRequested: false,
+  members: [
+    { cardId: 90011, webPriceCount: 7, webPrices: { currency: 'RUB', unit: 'г', min: 0.62, max: 124.8, median: 0.778 }, title: 'Натрия сульфат безводный', casNumber: '7757-82-6', stage: 'AWAITING_REVIEW', sourcingRunId: LAB_RUN_ID, candidateCount: 7, contactCount: 5, verifiedCount: 0, requestCount: 0, responseCount: 0, escalationCount: 0, errorCode: null, waitingFor: 'CANDIDATE_REVIEW', startedAt: ago(30), finishedAt: ago(28) },
+    ...labReagents.map(([title, casNumber, candidateCount, contactCount], index) => ({ cardId: 90012 + index, title, casNumber, stage: 'AWAITING_REVIEW', sourcingRunId: `SRC-RUN-${90012 + index}`, candidateCount, contactCount, verifiedCount: 0, requestCount: 0, responseCount: 0, escalationCount: 0, errorCode: null, waitingFor: 'CANDIDATE_REVIEW', startedAt: ago(30), finishedAt: ago(28) })),
+    { cardId: 90020, title: 'Тетраэтоксисилан', casNumber: '78-10-4', stage: 'FAILED', sourcingRunId: null, candidateCount: 0, contactCount: 0, verifiedCount: 0, requestCount: 0, responseCount: 0, escalationCount: 0, errorCode: 'CARD_NOT_NORMALIZED', waitingFor: null, startedAt: ago(30), finishedAt: ago(30) },
+  ],
 }
 
 // One campaign in each state a reader needs to recognise: a run still going,
 // and a finished one whose remaining work is a decision rather than a search.
 const campaigns = [
+  labCampaign,
   {
     campaignId: 'CMP-FIXTURE01',
     title: '1,3-Бутадиен и ещё 3',
@@ -193,6 +278,14 @@ export function campaignReviewFixture(campaignId) {
     signals: ['Продукт подтверждён на официальном сайте', 'Роль производителя заявлена на сайте'],
     risks: score >= 70 ? [] : ['Источники содержат противоречивые сведения'],
   })
+  // The laboratory purchase shows its real candidates, with the scores and the
+  // reasons the pilot asked about.
+  const fromRun = member => (member.sourcingRunId === LAB_RUN_ID ? labRun.candidates.map(item => ({
+    candidateId: item.id, name: item.name, country: item.country, website: item.website, role: item.role, score: item.score,
+    preliminaryStatus: item.preliminaryStatus, reviewDecision: item.reviewDecision, promotedSupplierId: null, contactCount: item.contacts.length,
+    signals: item.reliabilitySignals.map(signal => signal.text), risks: item.riskSignals.map(signal => signal.text),
+    reliabilitySignals: item.reliabilitySignals, riskSignals: item.riskSignals, webOffers: item.webOffers,
+  })) : null)
   return {
     campaignId: campaign.campaignId,
     title: campaign.title,
@@ -208,14 +301,14 @@ export function campaignReviewFixture(campaignId) {
       stage: member.stage,
       sourcingRunId: member.sourcingRunId,
       blockedBy: member.stage === 'FAILED' ? member.errorCode : null,
-      candidates: member.stage === 'AWAITING_REVIEW'
+      candidates: fromRun(member) || (member.stage === 'AWAITING_REVIEW'
         ? [
           candidate(`${member.cardId}A`, 'MANUFACTURER', 78),
           candidate(`${member.cardId}B`, 'UNKNOWN', 54),
           // Decided on an earlier visit: folded away, and revisable.
           candidate(`${member.cardId}C`, 'DISTRIBUTOR', 66, 'VERIFIED_DISTRIBUTOR'),
         ]
-        : [],
+        : []),
       // The identity problem the approval screen settles before an RFQ exists.
       normalization: member.stage === 'FAILED'
         ? {
@@ -366,6 +459,7 @@ export function campaignConversationsFixture(campaignId) {
 export function campaignMarketplaceFixture(campaignId) {
   const campaign = campaigns.find(item => item.campaignId === String(campaignId))
   if (!campaign) return null
+  if (campaign === labCampaign) return { campaignId: campaign.campaignId, enabled: false, items: [], total: 0, posted: 0, pending: 0, awaitingApproval: 0, rejected: 0, quotations: null, running: false }
   // One request per substance, in the three states the block has to explain:
   // posted, waiting for the specialist's approval, and blocked on an RFQ.
   // NEEDS_REVIEW is the state the block and the substance row exist for: the
@@ -465,6 +559,10 @@ export const negotiationQuotes = [
 ]
 
 export const proposals = [
+  { id: 'RESP-90011-01', cardId: 90011, cardTitle: 'Натрия сульфат безводный', cardCas: '7757-82-6', supplierName: 'ООО «Реахим-Сервис»', supplierCountry: 'RU', supplierWebsite: 'https://reachem-service.example.invalid', revision: 1, completeness: 'COMPLETE', productIdentityStatus: 'MATCHED', price: '690', currency: 'RUB', priceUnit: 'кг', quantity: '5 кг', moq: '1 кг', incoterm: null, namedPlace: null, leadTime: '2 рабочих дня', paymentTerms: 'по счёту', grade: 'ч.д.а.', purity: '99%', coa: 'PROVIDED', fieldStates: {}, warnings: [], updatedAt: ago(20) },
+  { id: 'RESP-90011-02', cardId: 90011, cardTitle: 'Натрия сульфат безводный', cardCas: '7757-82-6', supplierName: 'Sigma-Aldrich (через посредника)', supplierCountry: 'US', supplierWebsite: 'https://sigmaaldrich.example.invalid', revision: 1, completeness: 'COMPLETE', productIdentityStatus: 'MATCHED', price: '22 400', currency: 'RUB', priceUnit: 'кг', quantity: '5 кг', moq: null, incoterm: null, namedPlace: null, leadTime: '4-5 weeks', grade: 'ACS reagent', purity: '≥99%', coa: 'PROVIDED', fieldStates: {}, warnings: [], updatedAt: ago(19) },
+  { id: 'RESP-90011-03', cardId: 90011, cardTitle: 'Натрия сульфат безводный', cardCas: '7757-82-6', supplierName: 'Loba Chemie Pvt. Ltd.', supplierCountry: 'IN', supplierWebsite: 'https://lobachemie.example.invalid', revision: 1, completeness: 'NEEDS_CLARIFICATION', productIdentityStatus: 'MATCHED', price: '11.5', currency: 'USD', priceUnit: 'KG', quantity: '5 KG', moq: '25 KG', incoterm: 'CIP', namedPlace: 'Moscow', leadTime: '28–35 days', grade: 'AR', purity: '99%', coa: 'CLAIMED_AVAILABLE', fieldStates: {}, warnings: [], updatedAt: ago(18) },
+  { id: 'RESP-90011-04', cardId: 90011, cardTitle: 'Натрия сульфат безводный', cardCas: '7757-82-6', supplierName: 'Shanghai Macklin Biochemical', supplierCountry: 'CN', supplierWebsite: 'https://macklin.example.invalid', revision: 1, completeness: 'NEEDS_CLARIFICATION', productIdentityStatus: 'MATCHED', price: '98.64', currency: 'CNY', priceUnit: 'KG', quantity: '5 KG', moq: null, incoterm: 'EXW', namedPlace: 'Shanghai', leadTime: null, grade: 'AR', purity: '99%', coa: 'UNKNOWN', fieldStates: {}, warnings: [], updatedAt: ago(18) },
   { id: 'RESP-1042-01', cardId: 1042, quotes: [{ index: 0, price: '1 240', currency: 'USD', priceUnit: 'MT', incoterm: 'CIF', namedPlace: 'Novorossiysk', excluded: null }, { index: 1, price: '288', currency: 'USD', priceUnit: null, incoterm: null, namedPlace: null, excluded: { reason: 'цена другого вещества', at: ago(1), by: 'USER:demo' } }], supplierId: 'SUP-A19F', supplierName: suppliers[0].name, supplierWebsite: 'https://qingdao-nova.example/', revision: 2, completeness: 'NEEDS_CLARIFICATION', productIdentityStatus: 'MATCHED', price: '1 240', currency: 'USD', priceUnit: 'MT', quantity: '20 MT', moq: '18 MT', incoterm: 'FCA', namedPlace: 'Shanghai', leadTime: undefined, paymentTerms: undefined, grade: 'Industrial', purity: '99.5%', coa: 'CLAIMED_AVAILABLE', tds: 'UNKNOWN', sds: 'CLAIMED_ATTACHED', sampleAvailable: undefined, fieldStates: { price: 'PRESENT', leadTime: 'UNKNOWN', paymentTerms: 'UNKNOWN', coa: 'PRESENT', tds: 'UNKNOWN', sampleAvailable: 'UNKNOWN' }, originalValues: { price: 'USD 1240 per metric ton', incoterm: 'FCA Shanghai' }, warnings: ['Не подтверждены условия оплаты', 'Не указан срок поставки'], updatedAt: ago(8) },
   { id: 'RESP-1042-02', cardId: 1042, supplierId: 'SUP-B72D', supplierName: suppliers[1].name, supplierWebsite: 'https://meridian-materials.example/', revision: 1, completeness: 'NEEDS_HUMAN_REVIEW', productIdentityStatus: 'UNVERIFIED', price: '1 310', currency: 'USD', priceUnit: 'MT', quantity: '20 MT', moq: '20 MT', incoterm: 'CIP', namedPlace: 'Moscow', leadTime: '28–35 days', paymentTerms: '30% advance / 70% before shipment', grade: 'Polymerization grade', purity: '99.7%', coa: 'PROVIDED', tds: 'PROVIDED', sds: 'PROVIDED', sampleAvailable: 'Available', fieldStates: { price: 'PRESENT', leadTime: 'PRESENT', paymentTerms: 'PRESENT', coa: 'PRESENT', tds: 'PRESENT', sampleAvailable: 'PRESENT' }, originalValues: { price: 'USD 1,310/MT', leadTime: '4-5 weeks after deposit' }, warnings: ['CAS не указан в ответе поставщика: идентичность продукта требует проверки'], updatedAt: ago(3) },
   // Two answers to a campaign substance, so its row shows a price range.

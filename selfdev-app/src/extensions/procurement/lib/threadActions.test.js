@@ -74,7 +74,7 @@ test('a closed conversation says why on its line', () => {
 
 test('a send from the line reports what became of that one letter', () => {
   assert.equal(sendOutcome({ sent: ['NEG-1'] }, 'NEG-1').tone, 'success')
-  assert.match(sendOutcome({ sent: [], skipped: [{ assignmentId: 'NEG-1', code: 'RFQ_SUPERSEDED' }] }, 'NEG-1').text, /старому RFQ/)
+  assert.match(sendOutcome({ sent: [], skipped: [{ assignmentId: 'NEG-1', code: 'RFQ_SUPERSEDED' }] }, 'NEG-1').text, /старому тексту запроса/)
   assert.match(sendOutcome({ sent: [], errors: [{ assignmentId: 'NEG-1', message: 'boom' }] }, 'NEG-1').text, /boom/)
   assert.equal(sendOutcome({ sent: [] }, 'NEG-1').tone, 'warning')
 })

@@ -40,10 +40,10 @@ test('a row offers its own decision first and the marketplace check after', () =
 })
 
 test('the numbers read as one cell each', () => {
-  assert.equal(foundSummary(member({ candidateCount: 9, contactCount: 7, verifiedCount: 1 })), '9 · 7 · 1')
+  assert.equal(foundSummary(member({ candidateCount: 9, contactCount: 7, verifiedCount: 1 })), '9 найдено, 7 с адресом, 1 подтверждено')
   assert.equal(foundSummary(member()), '—')
-  assert.equal(requestsSummary(member({ requestCount: 6, responseCount: 2 })), '6 → 2')
-  assert.equal(requestsSummary(member({ requestCount: 6 })), '6')
+  assert.equal(requestsSummary(member({ requestCount: 6, responseCount: 2 })), '6 отправлено, 2 ответили')
+  assert.equal(requestsSummary(member({ requestCount: 6 })), '6 отправлено')
   assert.equal(requestsSummary(member()), '—')
 })
 

@@ -104,7 +104,7 @@ export function sendOutcome(result, assignmentId) {
   if (result?.sent?.includes(assignmentId)) return { tone: 'success', text: 'Письмо передано на отправку.' }
   const skipped = result?.skipped?.find(item => item.assignmentId === assignmentId)
   if (skipped?.code === 'RFQ_SUPERSEDED') {
-    return { tone: 'warning', text: 'Не отправлено: письмо подготовлено по старому RFQ. Согласуйте RFQ заново.' }
+    return { tone: 'warning', text: 'Не отправлено: письмо подготовлено по старому тексту запроса. Согласуйте RFQ заново.' }
   }
   if (skipped?.code === 'ALREADY_SENT') return { tone: 'success', text: 'Письмо уже ушло.' }
   const error = result?.errors?.find(item => item.assignmentId === assignmentId)

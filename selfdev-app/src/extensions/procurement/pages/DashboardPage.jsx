@@ -340,10 +340,10 @@ function BottlenecksCard() {
   )
 
   return (
-    <ExportableCard title="Эскалации по возрасту и причине">
+    <ExportableCard title="Ваши решения: сколько ждут и почему">
     <Card>
       <CardHeader>
-        <CardTitle>Эскалации по возрасту и причине</CardTitle>
+        <CardTitle>Ваши решения: сколько ждут и почему</CardTitle>
         <p className="pr-muted">
           Возраст — то измерение, которое обязывает действовать; количество само по
           себе не обязывает. Причины упорядочены по внутреннему весу риска, а не по

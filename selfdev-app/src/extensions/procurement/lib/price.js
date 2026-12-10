@@ -7,11 +7,12 @@
  * without one cannot be compared with anything, and hiding that would make the
  * cell look as good as a complete price next to it.
  */
+import { formatAmount, offerPriceWords, unitWord } from './offers.js'
+
 const present = value => value != null && String(value).trim() !== '' && String(value).toLowerCase() !== 'null'
 
 export function formatPrice({ price, currency, priceUnit } = {}) {
   if (!present(price)) return null
-  const unit = present(priceUnit) ? `/${priceUnit}` : ''
-  if (!present(currency)) return `${price}${unit} · валюта не указана`
-  return `${price} ${currency}${unit}`
+  if (!present(currency)) return `${formatAmount(price)}${present(priceUnit) ? ` за 1 ${unitWord(priceUnit)}` : ''}, валюта не указана`
+  return offerPriceWords({ price, currency, priceUnit })
 }

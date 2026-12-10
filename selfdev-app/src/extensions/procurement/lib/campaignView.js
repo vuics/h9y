@@ -61,7 +61,7 @@ function ownAction(member, campaignId, { talking = false } = {}) {
     case 'CANDIDATE_REVIEW':
       return { label: 'Согласовать', to: `/procurement/campaigns/${campaignId}?view=review`, tone: 'warning', review: true }
     case 'RFQ_APPROVAL':
-      return { label: 'Согласовать RFQ', to: `/procurement/requests/${member.cardId}/rfq`, tone: 'warning', review: true }
+      return { label: 'Согласовать текст запроса', to: `/procurement/requests/${member.cardId}/rfq`, tone: 'warning', review: true }
     case 'SUPPLIER_EVIDENCE':
       return { label: 'Найти поставщика', to: `/procurement/requests/${member.cardId}/sourcing`, tone: 'warning' }
     case 'SUPPLIER_CONTACT':
@@ -90,13 +90,15 @@ export const marketplaceWaits = (member, item) => needsMarketplaceAction(member)
 /** "9 · 7 · 1": candidates found, of them with contacts, verified suppliers. */
 export function foundSummary(member) {
   if (!member.candidateCount) return '—'
-  return [member.candidateCount, member.contactCount || 0, member.verifiedCount || 0].join(' · ')
+  // Said in words on the screen, not only in a tooltip: «9 · 7 · 0» read as
+  // a code to a person new to the page.
+  return `${member.candidateCount} найдено, ${member.contactCount || 0} с адресом, ${member.verifiedCount || 0} подтверждено`
 }
 
 /** "6 → 2": requests that went out, answers that came back. */
 export function requestsSummary(member) {
   if (!member.requestCount) return '—'
-  return member.responseCount ? `${member.requestCount} → ${member.responseCount}` : String(member.requestCount)
+  return member.responseCount ? `${member.requestCount} отправлено, ${member.responseCount} ответили` : `${member.requestCount} отправлено`
 }
 
 /** Offers in hand across the campaign, counted from the offers themselves.

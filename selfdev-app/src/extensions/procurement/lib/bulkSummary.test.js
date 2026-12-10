@@ -18,6 +18,6 @@ test('what needs a person comes first in the summary', () => {
 test('an RFQ that could not be written is named with its card', () => {
   assert.equal(
     prepareSummary({ prepared: [1], failed: [{ cardId: 2, code: 'CARD_NOT_NORMALIZED' }] }, 3),
-    'не подготовлено: #2 (CARD_NOT_NORMALIZED); подготовлено RFQ: 1; уже были: 1',
+    'не подготовлено: #2 (CARD_NOT_NORMALIZED); подготовлено текстов запроса: 1; уже были: 1',
   )
 })

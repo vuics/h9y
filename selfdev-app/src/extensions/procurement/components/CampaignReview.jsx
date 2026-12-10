@@ -9,13 +9,20 @@ import { StatusBadge } from './StatusBadge'
 import { webOfferPrice, webOfferStock } from './WebOffers'
 import { RouterLinkButton } from '../../../components/RouterLinkButton'
 import { plural } from './SourcingSettings'
+import { OriginMark, MarketplaceMark } from './SupplierOrigin'
+import { marketplaceOf, sortByOrigin, supplierOrigin } from '../lib/offers'
+import conf from '../../../conf'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { AlertTriangle, Check, ChevronDown, ChevronRight, CircleAlert, ExternalLink, Refresh } from './icons'
+import { AlertTriangle, Check, ChevronDown, ChevronRight, CircleAlert, ExternalLink, Mail, MailOff, Refresh } from './icons'
 import {
   DECISION_LABEL, MARKETPLACE_SKIPPED, VERDICTS, suggestedVerdict,
-  blockedText, dispatchProblems, dispatchTitle, mutationMessage, verdictKey,
+  blockedText, dispatchProblems, dispatchTitle, mutationMessage, scoreReason, verdictKey,
+  VERDICT_GROUPS, writtenToCount,
 } from '../lib/campaignReview'
+
+/** The page that sets out how a candidate's score is counted. */
+export const SCORE_METHOD_URL = `${String(conf.docs?.url || 'https://docs.h9y.ai/').replace(/\/+$/, '')}/ru/procurement-assistant/user-guide/sourcing#как-считается-оценка`
 
 /** The parts of a campaign's approval, drawn in the purchase page's positions
  * and its «Согласование» mode. Each takes `review`, the state of
@@ -28,7 +35,7 @@ export function ReviewAlerts({ review }) {
   const { apply, prepare, identity, posted, dispatched, canReviewSourcing } = review
   return <>
     {apply.error && <Alert><AlertTriangle /><AlertTitle>Согласование не применено</AlertTitle><AlertDescription>{mutationMessage(apply.error)}</AlertDescription></Alert>}
-    {prepare.error && <Alert><AlertTriangle /><AlertTitle>Не удалось подготовить RFQ</AlertTitle><AlertDescription>{mutationMessage(prepare.error)}</AlertDescription></Alert>}
+    {prepare.error && <Alert><AlertTriangle /><AlertTitle>Не удалось подготовить текст запроса</AlertTitle><AlertDescription>{mutationMessage(prepare.error)}</AlertDescription></Alert>}
     {!canReviewSourcing && <Alert><AlertTriangle /><AlertTitle>Согласование доступно только для чтения</AlertTitle><AlertDescription>Для подтверждения кандидатов требуется разрешение SOURCING_REVIEW.</AlertDescription></Alert>}
     {posted && <Alert>{posted.started ? <Check /> : <CircleAlert />}<AlertTitle>{posted.started ? 'Заявки на площадку выставляются' : 'Заявки на площадку не начаты'}</AlertTitle><AlertDescription>
       {posted.started
@@ -44,7 +51,7 @@ export function ReviewAlerts({ review }) {
         ? <Link to={`/procurement/suppliers/${problem.supplierId}`}>{problem.supplier}</Link>
         : problem.supplier}</>} — {blockedText(problem.code)}</li>)}</ul>}
     </AlertDescription></Alert>}
-    {prepare.data?.failed?.length > 0 && <Alert><CircleAlert /><AlertTitle>RFQ подготовлен не по всем веществам</AlertTitle><AlertDescription><ul className="pr-plain-list">{prepare.data.failed.map(item => <li key={item.cardId}><Link to={`/procurement/requests/${item.cardId}`}>#{item.cardId}</Link> — {blockedText(item.code)}</li>)}</ul></AlertDescription></Alert>}
+    {prepare.data?.failed?.length > 0 && <Alert><CircleAlert /><AlertTitle>Текст запроса подготовлен не по всем веществам</AlertTitle><AlertDescription><ul className="pr-plain-list">{prepare.data.failed.map(item => <li key={item.cardId}><Link to={`/procurement/requests/${item.cardId}`}>#{item.cardId}</Link> — {blockedText(item.code)}</li>)}</ul></AlertDescription></Alert>}
     {identity.error && <Alert><AlertTriangle /><AlertTitle>Не удалось</AlertTitle><AlertDescription>{mutationMessage(identity.error)}</AlertDescription></Alert>}
     {identity.data?.failed?.length > 0 && <Alert><CircleAlert /><AlertTitle>Не по всем веществам получилось</AlertTitle><AlertDescription><ul className="pr-plain-list">{identity.data.failed.map(item => <li key={item.cardId}><Link to={`/procurement/requests/${item.cardId}`}>#{item.cardId}</Link> — {item.message}</li>)}</ul></AlertDescription></Alert>}
   </>
@@ -56,7 +63,7 @@ export function IdentitySummary({ review }) {
   if (!identityItems.length) return null
   const busy = identity.isPending
   const title = `Идентичность не подтверждена: ${identityItems.length} ${plural(identityItems.length, 'вещество', 'вещества', 'веществ')}`
-  const text = <p>RFQ пишется только для вещества, чьи CAS и название подтвердил PubChem или специалист. Перепроверка исправит то, что система теперь распознаёт сама (обрезанные названия, пометки в скобках). Подтверждение фиксирует, что CAS и название в карточке верны, — под вашим именем. Вещества, где CAS противоречит названию, подтверждаются только по одному.</p>
+  const text = <p>Текст запроса пишется только для вещества, чьи CAS и название подтвердил PubChem или специалист. Перепроверка исправит то, что система теперь распознаёт сама (обрезанные названия, пометки в скобках). Подтверждение фиксирует, что CAS и название в карточке верны, — под вашим именем. Вещества, где CAS противоречит названию, подтверждаются только по одному.</p>
   const body = <>
     {canWriteCards && <div className="pr-inline-actions">
       <Button isDisabled={busy} onPress={() => identity.mutate({ action: 'recheck', cardIds: identityItems.map(item => item.cardId) })}><Refresh className={busy ? 'pr-spin' : undefined} />{busy ? 'Проверяем…' : `Перепроверить в PubChem (${identityItems.length})`}</Button>
@@ -74,11 +81,13 @@ export function BulkVerdicts({ review, scope }) {
   if (!canReviewSourcing || !targets.length) return null
   const reachable = targets.filter(([, candidate]) => candidate.contactCount).length
   const busy = apply.isPending
+  const written = writtenToCount(scope, review.verdicts)
   return <div className="pr-review-bulk">
     <span className="pr-muted">Всем нерешённым ({targets.length}):</span>
     {reachable > 0 && <Button size="sm" isDisabled={busy} onPress={() => setAll(scope, 'PRICE_REQUEST', { withContactsOnly: true })}>Запросить цену у всех с контактами ({reachable})</Button>}
     {VERDICTS.map(([value, label]) => <Button key={value} size="sm" variant="outline" isDisabled={busy} onPress={() => setAll(scope, value)}>{label}</Button>)}
     <Button size="sm" variant="ghost" isDisabled={busy} onPress={() => suggestAll(scope)}>По рекомендации</Button>
+    <span className="pr-review-bulk__total"><Mail size={13} />Сейчас выбрано написать: {written} {plural(written, 'компании', 'компаниям', 'компаниям')}</span>
   </div>
 }
 
@@ -87,8 +96,8 @@ export function ReviewActions({ review, scope = null }) {
   const { missingRfqs, prepare, apply, canReviewSourcing, canWriteCards } = review
   const { decisions, candidateCount, rfqCount } = scopedDecisions(review, scope)
   return <>
-    {missingRfqs > 0 && canWriteCards && !scope && <Button variant="outline" isDisabled={prepare.isPending} onPress={() => prepare.mutate()}><Refresh className={prepare.isPending ? 'pr-spin' : undefined} />{prepare.isPending ? 'Готовим…' : `Подготовить RFQ (${missingRfqs})`}</Button>}
-    {canReviewSourcing && <Button isDisabled={!decisions.length || apply.isPending} onPress={() => apply.mutate(decisions)}><Check />{apply.isPending ? 'Применяем…' : `Согласовать: ${candidateCount} ${plural(candidateCount, 'решение', 'решения', 'решений')} по компаниям и ${rfqCount} RFQ`}</Button>}
+    {missingRfqs > 0 && canWriteCards && !scope && <Button variant="outline" isDisabled={prepare.isPending} onPress={() => prepare.mutate()}><Refresh className={prepare.isPending ? 'pr-spin' : undefined} />{prepare.isPending ? 'Готовим…' : `Подготовить текст запроса (${missingRfqs})`}</Button>}
+    {canReviewSourcing && <Button isDisabled={!decisions.length || apply.isPending} onPress={() => apply.mutate(decisions)}><Check />{apply.isPending ? 'Применяем…' : `Согласовать: ${candidateCount} ${plural(candidateCount, 'решение', 'решения', 'решений')} по компаниям и ${rfqCount} ${plural(rfqCount, 'текст', 'текста', 'текстов')} запроса`}</Button>}
   </>
 }
 
@@ -97,8 +106,8 @@ function VerdictRadios({ review, item, candidate }) {
   const key = verdictKey(item.cardId, candidate.candidateId)
   const decided = candidate.reviewDecision !== 'UNREVIEWED'
   const current = verdicts[key] ?? (decided ? candidate.reviewDecision : undefined)
-  return <div className="pr-review-verdicts">{VERDICTS.map(([value, label]) => {
-    const suggestion = suggestedVerdict(candidate)
+  const suggestion = suggestedVerdict(candidate)
+  const radio = ([value, label]) => {
     const suggested = !decided && suggestion.value === value
     const concluded = suggestion.reason === 'рекомендую'
     return <label key={value}>
@@ -116,7 +125,14 @@ function VerdictRadios({ review, item, candidate }) {
         ? <em className="pr-review-suggested">рекомендую</em>
         : <em className="pr-review-suggested pr-review-suggested--unknown">{suggestion.reason}</em>)}
     </label>
-  })}</div>
+  }
+  return <div className="pr-review-verdicts">{VERDICT_GROUPS.map(group => <div key={group.id} className={`pr-review-verdicts__group pr-review-verdicts__group--${group.id}`}>
+    <span className="pr-review-verdicts__title" title={group.hint}>
+      {group.id === 'write' ? <Mail size={13} /> : <MailOff size={13} />}{group.label}
+    </span>
+    {group.id === 'write' && !candidate.contactCount && <small className="pr-review-verdicts__warn">нет контактов — писать некуда</small>}
+    {group.verdicts.map(radio)}
+  </div>)}</div>
 }
 
 const bestOfferLine = offers => {
@@ -152,15 +168,19 @@ const CONTACT_CHANNEL_LABEL = { email: 'почта', phone: 'тел.', whatsapp:
 function CandidateTable({ review, item, candidates, editable, scroll = false }) {
   const table = <table className={scroll ? 'pr-table pr-review-candidates pr-member-review__candidates' : 'pr-table pr-review-candidates'}><thead><tr>
     <th>Компания</th><th>Оценка</th><th>Контакты</th><th>Решение</th>
-  </tr></thead><tbody>{candidates.map(candidate => <tr key={candidate.candidateId}>
+  </tr></thead><tbody>{sortByOrigin(candidates, candidate => supplierOrigin(candidate.country, candidate.website)).map(candidate => <tr key={candidate.candidateId}>
     <td>
       <strong>{candidate.name}</strong>
-      <div className="pr-primary-meta">{candidate.country || '—'}{candidate.productPage && <> · <a href={candidate.productPage.url} target="_blank" rel="noreferrer" title={candidate.productPage.quote}><ExternalLink size={12} />{candidate.productPage.ownSite ? 'страница вещества' : `вещество на ${candidate.productPage.domain}`}</a></>}{candidate.website && <> · <a href={candidate.website} target="_blank" rel="noreferrer"><ExternalLink size={12} />сайт</a></>}{candidate.promotedSupplierId && <> · <Link to={`/procurement/suppliers/${candidate.promotedSupplierId}`}>в справочнике</Link></>}</div>
+      <div className="pr-primary-meta"><OriginMark country={candidate.country} website={candidate.website} /><MarketplaceMark name={marketplaceOf(candidate.website)} />{candidate.productPage && <> · <a href={candidate.productPage.url} target="_blank" rel="noreferrer" title={candidate.productPage.quote}><ExternalLink size={12} />{candidate.productPage.ownSite ? 'страница вещества' : `вещество на ${candidate.productPage.domain}`}</a></>}{candidate.website && <> · <a href={candidate.website} target="_blank" rel="noreferrer"><ExternalLink size={12} />сайт</a></>}{candidate.promotedSupplierId && <> · <Link to={`/procurement/suppliers/${candidate.promotedSupplierId}`}>в справочнике</Link></>}</div>
       {candidate.webOffers?.[0] && <div className="pr-candidate-offer">{bestOfferLine(candidate.webOffers)}</div>}
       {editable && candidate.signals.length > 0 && <ul className="pr-review-signals">{candidate.signals.map((signal, index) => <li key={index}>{signal}</li>)}</ul>}
       {editable && candidate.risks.length > 0 && <ul className="pr-review-signals pr-review-signals--risk">{candidate.risks.map((risk, index) => <li key={index}>{risk}</li>)}</ul>}
     </td>
-    <td><StatusBadge status={candidate.preliminaryStatus} label={`${candidate.score}/100`} /></td>
+    <td className="pr-review-score">
+      <StatusBadge status={candidate.preliminaryStatus} label={`${candidate.score} из 100`} />
+      <p className="pr-review-score__why">{scoreReason(candidate)}</p>
+      <a className="pr-review-score__method" href={SCORE_METHOD_URL} target="_blank" rel="noreferrer">Как считается оценка <ExternalLink size={11} /></a>
+    </td>
     <td><CandidateContacts candidate={candidate} /></td>
     <td>{editable ? <VerdictRadios review={review} item={item} candidate={candidate} /> : <StatusBadge status={candidate.reviewDecision} label={DECISION_LABEL[candidate.reviewDecision]} />}</td>
   </tr>)}</tbody></table>
@@ -174,7 +194,7 @@ function IdentityBlock({ review, item }) {
   const n = item.normalization
   const busy = identity.isPending
   return <div className="pr-review-identity">
-    <strong>Идентичность вещества не подтверждена — без неё RFQ не готовится</strong>
+    <strong>Идентичность вещества не подтверждена — без неё текст запроса не готовится</strong>
     <ul className="pr-plain-list">{n.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>
     {n.preferredName && <p className="pr-note">PubChem по этому CAS: «{n.preferredName}».{n.suggestedCas && <> По названию PubChem даёт CAS <strong>{n.suggestedCas}</strong>.</>}</p>}
     {canWriteCards && <div className="pr-inline-actions">
@@ -208,7 +228,7 @@ export function ReviewItem({ review, item }) {
       : <StatusBadge status="muted" tone="muted" label="не подготовлен" compact />
   return <div className="pr-pos-review">
     {result && <Alert>{result.errors?.length ? <CircleAlert /> : <Check />}<AlertTitle>{result.errors?.length ? 'Применено частично' : 'Применено'}</AlertTitle><AlertDescription>
-      Подтверждено {result.verified?.length ?? 0}, стало поставщиками {result.promoted?.length ?? 0}{result.rfqApproved ? ', RFQ согласован' : ''}.
+      Подтверждено {result.verified?.length ?? 0}, стало поставщиками {result.promoted?.length ?? 0}{result.rfqApproved ? ', Текст запроса согласован' : ''}.
       {result.errors?.length > 0 && <ul className="pr-plain-list">{result.errors.map((error, index) => <li key={index}>{error.candidateId ? `${error.candidateId}: ` : ''}{error.message}</li>)}</ul>}
     </AlertDescription></Alert>}
 
@@ -241,7 +261,7 @@ export function ReviewItem({ review, item }) {
 
     {rfq && <div className="pr-pos-review__part">
       <div className="pr-pos-review__head">
-        <b>RFQ</b>
+        <b>Текст запроса поставщикам</b>
         {rfqBadge}
         {rfq.editedAt && <span className="pr-pos-review__muted" title="Текст правили вручную, а не система">изменён вручную {new Date(rfq.editedAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>}
         {/* A fold, drawn like the escalation's «Решить»: the chevron says
@@ -254,7 +274,7 @@ export function ReviewItem({ review, item }) {
         >{opened[item.cardId] ? <ChevronDown size={13} /> : <ChevronRight size={13} />}Текст{rfq.status !== 'APPROVED' && rfq.documentFingerprint
           && (!review.rfqWasSeen(rfq.documentFingerprint, 'english') || (rfq.russian && !review.rfqWasSeen(rfq.documentFingerprint, 'russian')))
           && <i className="pr-review-rfq__unread" aria-label="есть непрочитанный текст" />}</button>}
-        <RouterLinkButton className={rfq.subject ? undefined : 'pr-pos-review__out'} size="sm" variant="ghost" to={`/procurement/requests/${item.cardId}/rfq`}><ExternalLink size={13} />RFQ</RouterLinkButton>
+        <RouterLinkButton className={rfq.subject ? undefined : 'pr-pos-review__out'} size="sm" variant="ghost" to={`/procurement/requests/${item.cardId}/rfq`}><ExternalLink size={13} />Текст запроса</RouterLinkButton>
         {/* Last: the one thing on the line that may be cut short. */}
         {rfq.subject && <span className="pr-pos-review__subject" title={rfq.subject}>{rfq.subject}</span>}
       </div>
@@ -264,13 +284,13 @@ export function ReviewItem({ review, item }) {
           <input
             type="checkbox"
             checked={Boolean(rfqs[item.cardId])}
-            aria-label={`Согласовать RFQ по веществу ${item.title}`}
+            aria-label={`Согласовать текст запроса по веществу ${item.title}`}
             disabled={!canWriteCards || apply.isPending}
             onChange={event => tickRfq(item.cardId, event.target.checked)}
           />
           <span>{rfq.russian ? 'Согласовать оба текста: English и Русский' : 'Согласовать этот текст'}</span>
         </label>
-        : <p className="pr-note">{item.normalization ? 'RFQ появится, когда идентичность вещества будет подтверждена.' : 'RFQ ещё не подготовлен — «Подготовить RFQ» на панели внизу.'}</p>)}
+        : <p className="pr-note">{item.normalization ? 'Текст запроса появится, когда идентичность вещества будет подтверждена.' : 'RFQ ещё не подготовлен — «Подготовить текст запроса» на панели внизу.'}</p>)}
     </div>}
   </div>
 }
@@ -308,7 +328,7 @@ function RfqText({ review, item, rfq }) {
   })
   const pick = name => { setShown(name); setDraft(null); save.reset() }
   return <div className="pr-review-rfq">
-    <div className="pr-review-rfq__tabs" role="tablist" aria-label="Версия RFQ">
+    <div className="pr-review-rfq__tabs" role="tablist" aria-label="Версия текста запроса">
       {RFQ_VERSIONS.filter(([name]) => versions[name]).map(([name, label]) => <button
         key={name} type="button" role="tab" aria-selected={shown === name}
         className={shown === name ? 'is-on' : undefined}
@@ -322,7 +342,7 @@ function RfqText({ review, item, rfq }) {
       ? <div className="pr-review-rfq__edit">
         <input aria-label="Тема письма" value={draft.subject || ''} onChange={event => setDraft({ ...draft, subject: event.target.value })} />
         <textarea aria-label="Текст запроса" rows={14} value={draft.bodyMarkdown || ''} onChange={event => setDraft({ ...draft, bodyMarkdown: event.target.value })} />
-        <p className="pr-note">Правка заменит RFQ этой позиции для всех следующих писем; уже отправленные не меняются. После сохранения RFQ снова ждёт согласования.</p>
+        <p className="pr-note">Правка заменит текст запроса этой позиции для всех следующих писем; уже отправленные не меняются. После сохранения RFQ снова ждёт согласования.</p>
         {save.error && <p className="pr-note" role="alert">Не сохранено: {mutationMessage(save.error)}</p>}
         <div className="pr-inline-actions">
           <Button size="sm" isDisabled={save.isPending || !draft.subject?.trim() || !draft.bodyMarkdown?.trim()} onPress={() => save.mutate()}>{save.isPending ? 'Сохраняем…' : 'Сохранить'}</Button>
@@ -355,7 +375,7 @@ export function ReviewBar({ review, scope = null }) {
   if (!decisions.length && (!missingRfqs || scope)) return null
   return <div className="pr-review-bar" role="region" aria-label="Согласование закупки">
     <span>{decisions.length
-      ? <>{scope ? `По ${scope.length} ${plural(scope.length, 'открытой позиции', 'открытым позициям', 'открытым позициям')}: ` : 'К согласованию: '}<b>{candidateCount}</b> {plural(candidateCount, 'решение', 'решения', 'решений')} по компаниям и <b>{rfqCount}</b> RFQ{touched ? '' : ' — по рекомендации'}</>
+      ? <>{scope ? `По ${scope.length} ${plural(scope.length, 'открытой позиции', 'открытым позициям', 'открытым позициям')}: ` : 'К согласованию: '}<b>{candidateCount}</b> {plural(candidateCount, 'решение', 'решения', 'решений')} по компаниям и <b>{rfqCount}</b> {plural(rfqCount, 'текст', 'текста', 'текстов')} запроса{touched ? '' : ' — по рекомендации'}</>
       : 'Решений к отправке нет'}</span>
     <div className="pr-inline-actions">
       {touched && !scope && <Button variant="ghost" isDisabled={apply.isPending} onPress={reset}>Вернуть рекомендации</Button>}

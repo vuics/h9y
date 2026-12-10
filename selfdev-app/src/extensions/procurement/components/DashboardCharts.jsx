@@ -548,7 +548,7 @@ export function OfferGapsChart({ data }) {
 const CHANNEL_SERIES = [
   ['sent', 'Отправлено сообщений', 'var(--chart-1)', true],
   ['received', 'Получено', 'var(--chart-3)', true],
-  ['escalations', 'Эскалации', 'var(--chart-2)', true],
+  ['escalations', 'Ждут вашего решения', 'var(--chart-2)', true],
   ['failures', 'Сбои доставки', 'var(--pr-bad, #d03b3b)', false],
   ['quarantine', 'Карантин', 'var(--pr-purple, #69528f)', false],
 ]

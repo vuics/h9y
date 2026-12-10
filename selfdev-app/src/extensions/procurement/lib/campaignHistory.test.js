@@ -23,7 +23,7 @@ test('a substance step is a detail line naming the substance', () => {
 test('the agent is named as the agent, with what it could not do', () => {
   const line = historyLine({ kind: 'AUTOPILOT', actor: 'user:1', data: { title: 'Toluene', verified: 3, rfqApproved: true, errors: [] } })
   assert.equal(line.who, 'агент')
-  assert.equal(line.text, 'Агент по Toluene: подтвердил 3 компании, согласовал RFQ')
+  assert.equal(line.text, 'Агент по Toluene: подтвердил 3 компании, согласовал текст запроса')
   const blocked = historyLine({ kind: 'AUTOPILOT', data: { title: 'PEG-12', errors: ['CARD_NOT_NORMALIZED'] } })
   assert.equal(blocked.text, 'Агент по PEG-12: ничего не сделал; не сделано: карточка не нормализована')
 })

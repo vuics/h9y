@@ -9,6 +9,9 @@ import { ProcurementErrorBoundary } from './components/ProcurementErrorBoundary'
 import { MessageSquare } from './components/icons'
 import { AllSectionsMenu } from './components/AllSectionsMenu'
 import { OrganizationSwitcher } from './components/OrganizationSwitcher'
+import { FontScaleSwitch } from './components/FontScaleSwitch'
+import { useFontScale } from './hooks/useFontScale'
+import { useRubRates } from './hooks/useRubRates'
 import { procurementApi } from './api/client'
 import { procurementKeys } from './api/queryKeys'
 import { CLASSIC_SECTIONS, MORE_SECTIONS, PRIMARY_SECTIONS, sectionLabel, sectionOf } from './lib/navigation'
@@ -98,12 +101,14 @@ function Workspace() {
   const { canManageAccess } = useProcurementPermissions()
   const [classic, setClassic] = useState(readClassic)
   const counts = useTabCounts()
+  const [fontScale, setFontScale] = useFontScale()
+  useRubRates()
   const section = sectionOf(location.pathname)
   const tabs = classic ? CLASSIC_SECTIONS : PRIMARY_SECTIONS
   const selected = tabs.some(([id]) => id === section) ? section : null
   const changeClassic = value => { setClassic(value); writeClassic(value) }
-  return <div className="procurement-host"><div className="pr-host-menu"><Menubar /></div><main className="procurement-shell">
-    <header className="pr-workspace-header pr-workspace-header--compact"><div><h1>ИИ-ассистент закупок</h1></div><div className="pr-inline-actions"><RouterLinkButton to="/chat?context=procurement" variant="outline"><MessageSquare size={16} />Спросить агента</RouterLinkButton>{/* Kept together so the organization sits beside the sections menu on every width, instead of on a line of its own once the header stacks. */}<div className="pr-workspace-menus"><OrganizationSwitcher /><AllSectionsMenu canManageAccess={canManageAccess} classic={classic} onClassicChange={changeClassic} /></div></div></header>
+  return <div className="procurement-host" data-font-scale={fontScale}><div className="pr-host-menu"><Menubar /></div><main className="procurement-shell">
+    <header className="pr-workspace-header pr-workspace-header--compact"><div><h1>Закупки</h1></div><div className="pr-inline-actions"><RouterLinkButton to="/chat?context=procurement" variant="outline"><MessageSquare size={16} />Спросить агента</RouterLinkButton>{/* Kept together so the organization sits beside the sections menu on every width, instead of on a line of its own once the header stacks. */}<div className="pr-workspace-menus"><FontScaleSwitch value={fontScale} onChange={setFontScale} /><OrganizationSwitcher /><AllSectionsMenu canManageAccess={canManageAccess} classic={classic} onClassicChange={changeClassic} /></div></div></header>
     {usingDevelopmentFixtures && <div className="pr-fixture-banner" role="status">Режим визуальной разработки: показаны явно включённые демонстрационные данные, не данные production.</div>}
     {/* Links rather than a tab widget: a screen from «Все разделы» selects no
         tab, and a widget that must always select one kept jumping back to the

@@ -143,10 +143,10 @@ export function SendPreview({ thread, cardId, onSend, onCancel, pending }) {
       Уйдёт поставщику <b>{thread.supplierName || thread.assignmentId}</b> · {channelLabel(thread.channel)}
     </p>
     {rfq.isLoading
-      ? <p className="pr-muted">Загружаем текст RFQ…</p>
+      ? <p className="pr-muted">Загружаем текст запроса…</p>
       : text
         ? <pre className="pr-line-panel__letter">{text}</pre>
-        : <p className="pr-muted">Текст согласованного RFQ не найден — откройте переписку, чтобы проверить письмо.</p>}
+        : <p className="pr-muted">Текст согласованного запроса не найден — откройте переписку, чтобы проверить письмо.</p>}
     <div className="pr-line-panel__bar">
       <Button size="sm" isDisabled={pending || !text} onPress={onSend}>{pending ? 'Отправляем…' : 'Отправить'}</Button>
       <Link to={`/procurement/negotiations/${thread.assignmentId}`}>Открыть переписку</Link>

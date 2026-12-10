@@ -12,8 +12,8 @@
 
 export const PRIMARY_SECTIONS = [
   ['purchases', 'Закупки', '/procurement'],
-  ['escalations', 'Эскалации', '/procurement/escalations'],
-  ['dashboard', 'Дашборд', '/procurement/dashboard'],
+  ['escalations', 'Нужно ваше решение', '/procurement/escalations'],
+  ['dashboard', 'Сводка', '/procurement/dashboard'],
 ]
 
 export const MORE_SECTIONS = [
@@ -32,14 +32,14 @@ export const MORE_SECTIONS = [
 // The full menu as it was before, kept behind «Классическое меню» for whoever
 // already knows their way around it.
 export const CLASSIC_SECTIONS = [
-  ['dashboard', 'Дашборд', '/procurement/dashboard'],
+  ['dashboard', 'Сводка', '/procurement/dashboard'],
   ['overview', 'Обзор', '/procurement/overview'],
   ['requests', 'Карточки позиций', '/procurement/requests'],
   ['purchases', 'Закупки', '/procurement'],
   ['suppliers', 'Поставщики', '/procurement/suppliers'],
   ['negotiations', 'Переговоры', '/procurement/negotiations'],
   ['proposals', 'Предложения', '/procurement/proposals'],
-  ['escalations', 'Эскалации', '/procurement/escalations'],
+  ['escalations', 'Нужно ваше решение', '/procurement/escalations'],
   ['communication', 'Коммуникация', '/procurement/communication'],
   ['activity', 'Активность и ошибки', '/procurement/activity'],
 ]

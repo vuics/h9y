@@ -24,7 +24,7 @@ const SEARCH_DELAY_MS = 250
  * and never from a bare number. A pasted list or a dropped file goes through
  * the import, which checks every line for duplicates itself.
  */
-export function PurchaseStart({ canWrite }) {
+export function PurchaseStart({ canWrite, startOpen = false }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const fileInput = useRef(null)
@@ -33,6 +33,9 @@ export function PurchaseStart({ canWrite }) {
   // A card just made in the form comes back here with its launch open.
   const created = useLocation().state?.launchCard || null
   const [chosen, setChosen] = useState(created)
+  // Folded into one large press: the first screen is «Найти реактивы» and the
+  // purchases below it, nothing else (laboratory pilot, 10.12.2026).
+  const [open, setOpen] = useState(Boolean(created) || startOpen)
   const query = classifyQuery(text)
   const typed = parseSubstances(text)
 
@@ -93,10 +96,18 @@ export function PurchaseStart({ canWrite }) {
   }
 
   if (!canWrite) return null
+  if (!open) {
+    return <section className="pr-start pr-start--folded" aria-label="Новая закупка">
+      <button type="button" className="pr-start__big" onClick={() => setOpen(true)}>
+        <Search size={26} />
+        <span><b>Найти реактивы</b><small>Название, CAS или список из Excel, Word, PDF</small></span>
+      </button>
+    </section>
+  }
   const lines = Math.min(8, Math.max(1, text.split('\n').length))
   const showResults = query.kind !== 'list' && query.kind !== 'empty' && Boolean(search)
   return <section className="pr-start" aria-label="Новая закупка">
-    <h2>Какие вещества ищем?</h2>
+    <h2>Какие реактивы ищем?</h2>
     <form
       className="pr-start__box"
       onSubmit={event => { event.preventDefault(); submit() }}
@@ -108,7 +119,8 @@ export function PurchaseStart({ canWrite }) {
         rows={lines}
         value={text}
         disabled={start.isPending}
-        placeholder="Номер карточки, CAS, название или синоним, например 108-88-3 Toluene"
+        autoFocus
+        placeholder="Название или CAS, например: натрия сульфат безводный"
         onChange={event => { setText(event.target.value); setChosen(null); start.reset() }}
         onKeyDown={event => {
           if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); submit() }
@@ -122,7 +134,7 @@ export function PurchaseStart({ canWrite }) {
         onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) submitFile(file) }}
       />
       <Button type="button" variant="ghost" isDisabled={start.isPending} onPress={() => fileInput.current?.click()}>
-        <FileCheck size={16} />Файл
+        <FileCheck size={16} />Загрузить список
       </Button>
       <Button type="submit" isDisabled={query.kind === 'empty' || start.isPending || (query.kind !== 'list' && !searched)}>
         <Search size={16} className={start.isPending || found.isFetching ? 'pr-spin' : undefined} />
@@ -156,7 +168,7 @@ export function PurchaseStart({ canWrite }) {
     </div>}
 
     <p className="pr-start__hint">
-      Список — по строке на вещество: можно вставить столбец из Excel или перетащить файл.{' '}
+      Несколько реактивов — по одному на строку: можно вставить столбец из Excel или перетащить файл.{' '}
       <Link to="/procurement/requests">Реестр карточек</Link>
     </p>
     {(fileError || start.isError) && <p className="pr-form-error" role="alert">{fileError || mutationMessage(start.error)}</p>}

@@ -330,6 +330,8 @@ export interface ProposalDto {
   namedPlace?: string
   leadTime?: string
   paymentTerms?: string
+  /** ISO country of the supplier card, by supplier id; null when unknown. */
+  supplierCountry?: string | null
   grade?: string
   purity?: string
   coa: string

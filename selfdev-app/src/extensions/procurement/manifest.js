@@ -1,19 +1,19 @@
 /** @type {import('../registry/contracts').SelfdevExtension} */
 const manifest = {
   id: 'procurement',
-  title: 'Procurement',
+  title: 'Закупки',
   apiVersion: 1,
   requiredPermissions: ['CARD_READ'],
   navigation: [{
     id: 'procurement',
-    label: 'Procurement',
+    label: 'Закупки',
     path: '/procurement',
     icon: 'shopping basket',
   }],
   routes: [{ path: '/procurement/*', component: null }],
   commands: [{
     id: 'procurement.open-agent-conversation',
-    label: 'Ask Procurement Agent',
+    label: 'Спросить агента закупок',
     requiredPermissions: ['CARD_READ'],
   }],
 }

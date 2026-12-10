@@ -81,15 +81,15 @@ test('the row says how many sellers publish a price, and what prices', () => {
   assert.equal(webPriceLine({ webPriceCount: 1 }), 'На сайтах: 1 продавец')
   assert.equal(
     webPriceLine({ webPriceCount: 19, webPrices: { currency: 'RUB', unit: 'мл', min: 2.72, max: 116, median: 13 } }),
-    'На сайтах: 19 продавцов · 2,72–116 ₽/мл · медиана 13 ₽/мл',
+    'На сайтах: 19 продавцов · 2,72–116 рублей за 1 мл · медиана 13 рублей за 1 мл',
   )
   assert.equal(
     webPriceLine({ webPriceCount: 2, webPrices: { currency: 'RUB', unit: null, min: 210, max: 11700, median: null } }),
-    'На сайтах: 2 продавца · 210–11\u00a0700 ₽',
+    'На сайтах: 2 продавца · 210–11\u00a0700 рублей',
   )
   assert.equal(
     webPriceLine({ webPriceCount: 1, webPrices: { currency: 'RUB', unit: 'мл', min: 96.67, max: 96.67, median: null } }),
-    'На сайтах: 1 продавец · 96,67 ₽/мл',
+    'На сайтах: 1 продавец · 96,67 рубля за 1 мл',
   )
 })
 
@@ -97,8 +97,14 @@ test('the section header says the prices alone: its title holds the count', () =
   assert.equal(webPriceSummary({ webPriceCount: 1 }), null)
   assert.equal(
     webPriceSummary({ webPriceCount: 19, webPrices: { currency: 'RUB', unit: 'мл', min: 2.72, max: 116, median: 13 } }),
-    '2,72–116 ₽/мл · медиана 13 ₽/мл',
+    '2,72–116 рублей за 1 мл · медиана 13 рублей за 1 мл',
   )
+})
+
+test('a price in 元 reads in words: the symbol Filipp marked in CMP-F773DBBEEC', () => {
+  const line = webPriceSummary({ webPriceCount: 1, webPrices: { currency: '元', unit: 'g', min: 598, max: 640, median: 630 } })
+  assert.equal(line, '598–640 юаней за 1 г · медиана 630 юаней за 1 г')
+  assert.doesNotMatch(line, /元/)
 })
 
 test('the strip places the commonest unit on a log scale, when there is a spread', () => {

@@ -35,6 +35,10 @@ export const Pencil = props => <Icon {...props}><path d="M4 20h4l10-10-4-4L4 16v
 export const Send = props => <Icon {...props}><path d="M21 3 3 10l7 3 3 7Z"/><path d="m10 13 5-5"/></Icon>
 export const ArrowUpRight = props => <Icon {...props}><path d="M7 17 17 7M8 7h9v9"/></Icon>
 export const ArrowDownLeft = props => <Icon {...props}><path d="M17 7 7 17M16 17H7V8"/></Icon>
+export const Mail = props => <Icon {...props}><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></Icon>
 export const MailOff = props => <Icon {...props}><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6M3 3l18 18"/></Icon>
 export const Bot = props => <Icon {...props}><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01"/></Icon>
 export const Form = props => <Icon {...props}><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></Icon>
+export const ShoppingCart = props => <Icon {...props}><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h9.2a1.5 1.5 0 0 0 1.5-1.2L21.5 7H6"/></Icon>
+export const Truck = props => <Icon {...props}><path d="M2 6h12v10H2zM14 10h4l4 3v3h-8"/><circle cx="6" cy="18" r="1.8"/><circle cx="18" cy="18" r="1.8"/></Icon>
+export const Info = props => <Icon {...props}><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></Icon>

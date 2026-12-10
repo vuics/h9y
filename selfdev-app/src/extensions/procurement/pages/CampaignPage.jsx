@@ -9,6 +9,7 @@ import { LoadingState, ErrorState, EmptyState } from '../components/AsyncState'
 import { StatusBadge } from '../components/StatusBadge'
 import { CampaignStatusBadge } from '../components/CampaignStatusBadge'
 import { CopyableId } from '../components/CopyableId'
+import { useProcurementOnly } from '../../registry/useProcurementOnly'
 import { plural } from '../components/SourcingSettings'
 import { useProcurementPermissions } from '../hooks/useProcurementPermissions'
 import { EchemiBrowserAccess } from '../components/EchemiBrowserAccess'
@@ -55,10 +56,10 @@ const MEMBER_STAGE = {
 
 
 const REACH_LABEL = {
-  SOURCING: 'только поиск',
-  CONTACTS: 'поиск и контакты',
-  OUTREACH: 'цель: рассылка запросов',
-  NEGOTIATION: 'цель: сравнимые предложения',
+  SOURCING: 'только поиск поставщиков',
+  CONTACTS: 'поиск поставщиков и их адресов',
+  OUTREACH: 'до запроса цен',
+  NEGOTIATION: 'до сравнимых предложений',
 }
 
 const ERROR_LABEL = {
@@ -276,9 +277,12 @@ export default function CampaignPage() {
   const [moreActions, setMoreActions] = useState(false)
   // Which substances the table shows, and whether the one-line "ждут вас"
   // is unfolded into the full list.
-  const [filter, setFilter] = useState('all')
   // Which table the page shows, in the address so a link or Back keeps it.
   const [searchParams, setSearchParams] = useSearchParams()
+  const { procurementOnly } = useProcurementOnly()
+  // A part of the purchase's status on the list («9 ждут согласования») opens
+  // the page filtered to those positions.
+  const [filter, setFilter] = useState(() => searchParams.get('filter') || 'all')
   const view = modeOf(searchParams.get('view'))
   const showView = next => setSearchParams(current => {
     const params = new URLSearchParams(current)
@@ -815,7 +819,8 @@ export default function CampaignPage() {
   return <DetailLayout
     backTo="/procurement"
     backLabel="К закупкам"
-    eyebrow={<CopyableId value={campaign.campaignId} />}
+    // The purchase's code is for support, not for the buyer reading the page.
+    eyebrow={procurementOnly ? null : <CopyableId value={campaign.campaignId} />}
     title={campaign.title}
     status={<CampaignStatusBadge status={campaign.status} />}
     meta={`${progress.total} ${plural(progress.total, 'вещество', 'вещества', 'веществ')} · ${REACH_LABEL[plan.reach] || plan.reach}`}
@@ -899,19 +904,18 @@ export default function CampaignPage() {
         <div className="pr-campaign-summary__phases">
           <CampaignPhaseBar
             counts={phases}
-            total={progress.total}
-            legend
             selected={phaseOfFilter(filter)}
             onSelect={key => setFilter(key ? `${PHASE_FILTER}${key}` : 'all')}
           />
         </div>
         {/* Reference, not presses: one muted line. */}
         <p className="pr-campaign-summary__line">
+          {/* Said in words, not only in a tooltip: «29 · 12 · 0» read as a code. */}
           {[
-            `${progress.candidateTotal} кандидатов`,
-            `${progress.contactTotal} с контактами`,
-            `${progress.verifiedTotal ?? 0} подтверждено`,
-            `${progress.requestTotal ?? 0} запросов`,
+            `найдено поставщиков: ${progress.candidateTotal}`,
+            `с адресом для запроса: ${progress.contactTotal}`,
+            `подтверждено вами: ${progress.verifiedTotal ?? 0}`,
+            `запросов цен отправлено: ${progress.requestTotal ?? 0}`,
           ].join(' · ')}
           {' · '}
           {/* Counted from the offers themselves: a substance answered through
