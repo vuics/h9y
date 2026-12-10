@@ -600,7 +600,7 @@ export function ChannelHealthChart({ data }) {
       <CardContent>
         <div className="pr-channel__now">
           {[
-            ['Застряло', data?.now?.stuck, 'ESCALATED или последняя ошибка воркера', true],
+            ['Застряло', data?.now?.stuck, 'ждут решения человека или остановились с ошибкой', true],
             ['Ждут поставщика', data?.now?.waiting, 'отправлено, ответа нет', false],
             ['Карантин открыт', data?.now?.unresolvedQuarantine, 'отправитель не опознан', true],
           ].map(([label, value, hint, alarming]) => (

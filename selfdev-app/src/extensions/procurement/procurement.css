@@ -1862,3 +1862,32 @@ a.pr-supplier-line__channel:hover { color: var(--pr-text); }
 .pr-review-verdicts__group--write .pr-review-verdicts__title { color: #2f6b45; }
 .pr-review-verdicts__warn { font-size: 10px; color: var(--pr-danger); }
 .pr-review-bulk__total { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #2f6b45; font-weight: 600; }
+
+/* Supplier and request counts as icon + number, words on hover. */
+.pr-count-icons { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.pr-count-icons__item { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; font-weight: 600; cursor: help; }
+.pr-count-icons__item svg { color: var(--pr-muted); }
+.pr-count-icons__item.is-zero { color: var(--pr-muted); font-weight: 400; }
+.pr-count-icons__item--verified:not(.is-zero) svg, .pr-count-icons__item--answered:not(.is-zero) svg { color: #2f6b45; }
+
+/* The view switch is the main way through a purchase: Filipp asked for it
+   larger and easier to spot. Tabs of a readable size, the chosen one filled. */
+.pr-view-switch { gap: 6px; padding: 4px; border-radius: 12px; border-width: 1px; }
+.pr-view-switch > button { padding: 10px 18px; font-size: 16px; font-weight: 600; color: var(--pr-text); border-radius: 9px; }
+.pr-view-switch > button:hover { background: var(--pr-card); }
+.pr-view-switch > button.is-on { background: var(--pr-text); color: var(--pr-card); box-shadow: 0 2px 6px rgba(15, 23, 42, .18); }
+.pr-view-switch > button b { padding: 1px 8px; border-radius: 999px; background: var(--pr-card); color: var(--pr-text); font-size: 14px; border: 1px solid var(--pr-border); }
+.pr-view-switch > button.is-on b { background: color-mix(in oklch, var(--pr-card) 20%, transparent); color: var(--pr-card); border-color: transparent; }
+.pr-view-switch > button .pr-view-switch__alert { font-size: 14px; padding: 1px 9px; }
+.pr-view-switch > button.pr-view-switch__toggle { color: var(--pr-text); }
+
+/* Price comparison in rubles: one sentence over the table, words per row. */
+.pr-price-compare { display: flex; flex-direction: column; gap: 2px; margin: 0 0 8px; padding: 8px 12px; border-left: 3px solid #2f6b45; background: #eaf5ee; border-radius: 6px; font-size: 14px; }
+.pr-price-compare small { color: var(--pr-muted); font-size: 11.5px; }
+.pr-compared { display: flex; flex-direction: column; gap: 1px; white-space: nowrap; }
+.pr-compared b, .pr-compared-words { font-size: 12px; font-weight: 600; }
+.pr-compared-words { display: block; }
+.pr-compared--best b, .pr-compared-words.pr-compared--best { color: #2f6b45; }
+.pr-compared--near b, .pr-compared-words.pr-compared--near { color: var(--pr-warning); }
+.pr-compared--far b, .pr-compared-words.pr-compared--far { color: var(--pr-danger); }
+.pr-comparison__rubles td { background: #f3faf5; }

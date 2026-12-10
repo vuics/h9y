@@ -16,16 +16,18 @@ import { ArrowLeft, CircleAlert, ExternalLink, FileCheck, Refresh } from '../com
 import { siteHostLabel } from '../lib/supplierWeb'
 import { SiteCheckProgress } from '../components/SiteCheckProgress'
 import { formatPrice } from '../lib/price'
+import { leadTimeWords, offerBasisWords, priceComparison, quantityWords } from '../lib/offers'
+import { ComparedPrice, PriceComparisonNote } from '../components/PriceComparison'
 import { comparisonColumns, lookupsBySupplier, siteDocumentsCell, siteGradeCell, siteLookupsInProgress, siteSearchText, siteWaterCell } from '../lib/siteGrade'
 
 const comparisonFields = [
   ['price', 'Цена', formatPrice],
-  ['quantity', 'Количество', row => row.quantity], ['moq', 'MOQ', row => row.moq],
-  ['basis', 'Базис поставки', row => row.incoterm ? `${row.incoterm} ${row.namedPlace || ''}` : null, row => row.incoterm],
-  ['grade', 'Грейд', row => row.grade], ['purity', 'Чистота', row => row.purity],
-  ['leadTime', 'Срок поставки', row => row.leadTime], ['paymentTerms', 'Условия оплаты', row => row.paymentTerms],
-  ['coa', 'CoA', row => <StatusBadge status={row.coa} />, row => row.coa], ['tds', 'TDS', row => <StatusBadge status={row.tds} />, row => row.tds],
-  ['sampleAvailable', 'Образец', row => row.sampleAvailable], ['completeness', 'Готовность', row => <StatusBadge status={row.completeness} />, row => row.completeness],
+  ['quantity', 'Количество', row => quantityWords(row.quantity)], ['moq', 'Минимальный заказ', row => quantityWords(row.moq)],
+  ['basis', 'Условия доставки', row => offerBasisWords(row), row => row.incoterm],
+  ['grade', 'Квалификация', row => row.grade], ['purity', 'Чистота', row => row.purity],
+  ['leadTime', 'Срок поставки', row => leadTimeWords(row.leadTime)], ['paymentTerms', 'Условия оплаты', row => row.paymentTerms],
+  ['coa', 'Паспорт качества', row => <StatusBadge status={row.coa} />, row => row.coa], ['tds', 'Техническое описание', row => <StatusBadge status={row.tds} />, row => row.tds],
+  ['sampleAvailable', 'Образец', row => row.sampleAvailable], ['completeness', 'Полнота ответа', row => <StatusBadge status={row.completeness} />, row => row.completeness],
 ]
 
 // Read from the supplier's own website, never from its reply, and so kept in
@@ -36,14 +38,14 @@ const comparisonFields = [
 // and matter only for some substances, so they appear only when a site
 // actually states them; otherwise they would be a row of «нет данных».
 const siteFields = [
-  ['siteGrade', 'Грейд с сайта', siteGradeCell, true],
+  ['siteGrade', 'Квалификация (с сайта)', siteGradeCell, true],
   ['siteWater', 'Содержание воды (с сайта)', siteWaterCell, false],
   ['siteDocuments', 'Документы (с сайта)', siteDocumentsCell, false],
 ]
 
 // The API's `decisionNote` is English and is also what the CSV EN export states;
 // the page is Russian, so it says the same thing in its own words.
-const DECISION_NOTE = 'Сравнение только показывает условия: оно не ранжирует поставщиков и не выбирает победителя. Решение принимает специалист по закупкам.'
+const DECISION_NOTE = 'Таблица показывает условия и цены в рублях, но поставщика не выбирает: решение о покупке за вами.'
 
 const fieldState = (row, key, raw) => row.fieldStates?.[key] || (raw ? 'PRESENT' : 'UNKNOWN')
 // Mirrored server-side in `comparison_row_matches` and `comparison_export` so the
@@ -112,17 +114,19 @@ export default function ProposalComparisonPage() {
     ...fields.slice(gradeIndex + 1).map(field => ['offer', field]),
   ]
   const checking = siteLookupsInProgress(query.data)
-  return <div className="pr-stack"><RouterLinkButton to={`/procurement/proposals?cardId=${cardId}`} variant="ghost" size="sm"><ArrowLeft size={15} />Предложения карточки #{cardId}</RouterLinkButton><div className="pr-section-heading"><div><h2>Сравнение предложений</h2><p>Условия из ответов поставщиков, приведённые к единому виду. Валюты не пересчитываются, поставщики не ранжируются.</p><CardIdentity cardId={cardId} /></div><div className="pr-inline-actions">{query.data.siteLookups?.length > 0 && !checking && <Button variant="outline" isDisabled={recheck.isPending} onPress={() => recheck.mutate()}><Refresh className={recheck.isPending ? 'pr-spin' : undefined} />Проверить сайты заново</Button>}<Button variant="outline" isDisabled={exportCsv.isPending} onPress={() => exportCsv.mutate('ru')}><FileCheck />CSV RU</Button><Button variant="outline" isDisabled={exportCsv.isPending} onPress={() => exportCsv.mutate('en')}><FileCheck />CSV EN</Button></div></div>{exportCsv.isError && <Alert><CircleAlert /><AlertTitle>Экспорт не выполнен</AlertTitle><AlertDescription>{exportCsv.error?.response?.data?.message || exportCsv.error?.message}</AlertDescription></Alert>}<SiteCheckProgress run={query.data.siteRun} onStop={() => stopCheck.mutate()} stopping={stopCheck.isPending} />{stopCheck.isError && <Alert><CircleAlert /><AlertTitle>Проверку сайтов не удалось остановить</AlertTitle><AlertDescription>{stopCheck.error?.response?.data?.message || stopCheck.error?.message}</AlertDescription></Alert>}{recheck.isError && <Alert><CircleAlert /><AlertTitle>Проверку сайтов не удалось запустить</AlertTitle><AlertDescription>{recheck.error?.response?.data?.message || recheck.error?.message}</AlertDescription></Alert>}<Alert><CircleAlert /><AlertTitle>Решение остаётся за специалистом</AlertTitle><AlertDescription>{DECISION_NOTE}</AlertDescription></Alert>
-    <ListFilters filters={filters} onChange={setFilters} statuses={statuses} placeholder="Поставщик, валюта, Incoterm или RESP-ID"><Button variant={onlyFilled ? 'default' : 'outline'} onPress={() => setFilters({ onlyFilled: onlyFilled ? '' : '1' })}>Только заполненные параметры</Button></ListFilters>
-    <p className="pr-note">Показано {rows.length} из {allRows.length} поставщиков{awaitingCount > 0 ? ` (из них ${awaitingCount} ещё не ответили)` : ''} · {fields.length} из {comparisonFields.length} параметров · таблица прокручивается по горизонтали, столбец параметров закреплён. Экспорт CSV повторяет поиск и статус; набор колонок в файле полный и не зависит от переключателя параметров.</p>
-    {shownSiteFields.length > 0 && <p className="pr-note">Строки «с сайта» — то, что поставщик пишет о продукте на своём сайте, для тех, кому уже ушёл запрос. Это не его предложение: грейд из ответа поставщика стоит строкой выше и важнее. Сайт каждого поставщика читается один раз; «нет данных» — если на сайте этого нет.</p>}
-    {!rows.length ? <EmptyState title="Под фильтры ничего не подошло" description="Измените поиск или статус готовности." /> : <div className="pr-comparison-wrap"><table className="pr-comparison"><thead><tr><th>Параметр</th>{rows.map(row => <th key={row.rowKey || row.id}>{row.awaiting ? <Link to={`/procurement/negotiations/${row.negotiationId}`}>{row.supplierName}</Link> : <Link to={`/procurement/proposals/${row.proposalId || row.id}`}>{row.supplierName}</Link>}{row.supplierWebsite && <a className="pr-comparison__site" href={row.supplierWebsite} target="_blank" rel="noreferrer" title={row.supplierWebsite}><ExternalLink size={12} />{siteHostLabel(row.supplierWebsite)}</a>}{row.awaiting ? <StatusBadge status="WAITING_SUPPLIER" label="Ответа ещё нет" tone="muted" compact /> : <StatusBadge status={row.completeness} compact />}</th>)}</tr></thead><tbody>{tableFields.map(([kind, [key, label, format, raw]]) => <tr key={key} className={kind === 'site' ? 'pr-comparison__site-row' : undefined}><th>{label}</th>{rows.map(row => {
+  const comparison = priceComparison(rows.filter(row => !row.awaiting).map(row => ({ key: row.rowKey || row.id, name: row.supplierName, amount: row.price, currency: row.currency, unit: row.priceUnit })))
+  return <div className="pr-stack"><RouterLinkButton to={`/procurement/proposals?cardId=${cardId}`} variant="ghost" size="sm"><ArrowLeft size={15} />Все предложения по веществу</RouterLinkButton><div className="pr-section-heading"><div><h2>Сравнение предложений</h2><p>Условия из ответов поставщиков, приведённые к единому виду, и цена каждого в рублях за одну и ту же единицу.</p><CardIdentity cardId={cardId} /></div><div className="pr-inline-actions">{query.data.siteLookups?.length > 0 && !checking && <Button variant="outline" isDisabled={recheck.isPending} onPress={() => recheck.mutate()}><Refresh className={recheck.isPending ? 'pr-spin' : undefined} />Проверить сайты заново</Button>}<Button variant="outline" isDisabled={exportCsv.isPending} onPress={() => exportCsv.mutate('ru')}><FileCheck />Скачать таблицу</Button><Button variant="outline" isDisabled={exportCsv.isPending} onPress={() => exportCsv.mutate('en')}><FileCheck />Скачать на английском</Button></div></div>{exportCsv.isError && <Alert><CircleAlert /><AlertTitle>Экспорт не выполнен</AlertTitle><AlertDescription>{exportCsv.error?.response?.data?.message || exportCsv.error?.message}</AlertDescription></Alert>}<SiteCheckProgress run={query.data.siteRun} onStop={() => stopCheck.mutate()} stopping={stopCheck.isPending} />{stopCheck.isError && <Alert><CircleAlert /><AlertTitle>Проверку сайтов не удалось остановить</AlertTitle><AlertDescription>{stopCheck.error?.response?.data?.message || stopCheck.error?.message}</AlertDescription></Alert>}{recheck.isError && <Alert><CircleAlert /><AlertTitle>Проверку сайтов не удалось запустить</AlertTitle><AlertDescription>{recheck.error?.response?.data?.message || recheck.error?.message}</AlertDescription></Alert>}<Alert><CircleAlert /><AlertTitle>Решение за вами</AlertTitle><AlertDescription>{DECISION_NOTE}</AlertDescription></Alert>
+    <PriceComparisonNote comparison={comparison} />
+    <ListFilters filters={filters} onChange={setFilters} statuses={statuses} placeholder="Поставщик или валюта"><Button variant={onlyFilled ? 'default' : 'outline'} onPress={() => setFilters({ onlyFilled: onlyFilled ? '' : '1' })}>Только заполненные параметры</Button></ListFilters>
+    <p className="pr-note">Показано {rows.length} из {allRows.length} поставщиков{awaitingCount > 0 ? ` (из них ${awaitingCount} ещё не ответили)` : ''} · {fields.length} из {comparisonFields.length} параметров</p>
+    {shownSiteFields.length > 0 && <p className="pr-note">Строки «с сайта» — то, что поставщик пишет о продукте на своём сайте, для тех, кому уже ушёл запрос. Это не его предложение: квалификация из ответа поставщика стоит строкой выше и важнее. Сайт каждого поставщика читается один раз; «нет данных» — если на сайте этого нет.</p>}
+    {!rows.length ? <EmptyState title="Под фильтры ничего не подошло" description="Измените поиск или статус готовности." /> : <div className="pr-comparison-wrap"><table className="pr-comparison"><thead><tr><th>Параметр</th>{rows.map(row => <th key={row.rowKey || row.id}>{row.awaiting ? <Link to={`/procurement/negotiations/${row.negotiationId}`}>{row.supplierName}</Link> : <Link to={`/procurement/proposals/${row.proposalId || row.id}`}>{row.supplierName}</Link>}{row.supplierWebsite && <a className="pr-comparison__site" href={row.supplierWebsite} target="_blank" rel="noreferrer" title={row.supplierWebsite}><ExternalLink size={12} />{siteHostLabel(row.supplierWebsite)}</a>}{row.awaiting ? <StatusBadge status="WAITING_SUPPLIER" label="Ответа ещё нет" tone="muted" compact /> : <StatusBadge status={row.completeness} compact />}</th>)}</tr></thead><tbody>{comparison && <tr className="pr-comparison__rubles"><th>В рублях</th>{rows.map(row => <td key={row.rowKey || row.id}>{row.awaiting ? '—' : <ComparedPrice row={comparison.rows.get(row.rowKey || row.id)} />}</td>)}</tr>}{tableFields.map(([kind, [key, label, format, raw]]) => <tr key={key} className={kind === 'site' ? 'pr-comparison__site-row' : undefined}><th>{label}</th>{rows.map(row => {
       if (kind === 'site') {
         const cell = format(lookups.get(row.supplierId))
         return <td key={row.rowKey || row.id} className={cell.found ? 'pr-comparison__site-found' : 'pr-comparison__unknown'}><SiteCell cell={cell} /></td>
       }
       if (row.awaiting) return <td key={row.rowKey || row.id} className="pr-comparison__unknown"><strong>{key === 'price' ? 'Ждём ответа' : '—'}</strong></td>
-      const value = format(row); const state = fieldState(row, key, (raw || format)(row)); return <td key={row.rowKey || row.id} className={`pr-comparison__${state.toLowerCase()}`}>{React.isValidElement(value) ? value : <><strong>{value || 'Нет данных'}</strong><StatusBadge status={state} compact />{row.originalValues?.[key] && <small>Исходно: {row.originalValues[key]}</small>}</>}</td>
+      const value = format(row); const state = fieldState(row, key, (raw || format)(row)); return <td key={row.rowKey || row.id} className={`pr-comparison__${state.toLowerCase()}`}>{React.isValidElement(value) ? value : <><strong>{value || 'Нет данных'}</strong>{state !== 'PRESENT' && value && <StatusBadge status={state} compact />}{row.originalValues?.[key] && <small>Исходно: {row.originalValues[key]}</small>}</>}</td>
     })}</tr>)}</tbody></table></div>}
   </div>
 }

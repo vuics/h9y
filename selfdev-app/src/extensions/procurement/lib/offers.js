@@ -537,3 +537,77 @@ export function groupPacksBySeller(rows = []) {
 
 /** "4 фасовки". */
 export const packsWord = count => `${count} ${pluralForm(count, ['фасовка', 'фасовки', 'фасовок'])}`
+
+/* Comparison in rubles. Filipp: the habit «we buy from the same Russian firm
+ * for 30 years» breaks only when the benefit is shown plainly. Prices in
+ * different currencies and units are brought to rubles per one unit of the
+ * same measure (mass or volume) and set against the cheapest. Delivery, duty
+ * and pack size are not in it, and the screen says so. */
+
+// unitWord() result → [measure, how many base units (g or ml) it holds].
+const MEASURE = {
+  'мг': ['mass', 0.001], 'г': ['mass', 1], 'кг': ['mass', 1000], 'тонну': ['mass', 1e6],
+  'мл': ['volume', 1], 'л': ['volume', 1000],
+}
+
+/** Rubles per one base unit (g or ml), or null when the price cannot be
+ * brought to rubles or the unit is not a mass or a volume. */
+export function rublesPerBase({ amount: value, currency, unit } = {}, rates = rubRates) {
+  const measure = MEASURE[unitWord(unit)]
+  const number = numberOf(value)
+  if (!measure || number == null) return null
+  const exact = currencyCode(currency) === 'RUB'
+  const rubles = exact ? number : inRubles(number, currency, rates)
+  if (rubles == null) return null
+  return { measure: measure[0], perBase: rubles / measure[1], exact }
+}
+
+const timesWords = ratio => {
+  const shown = ratio < 10 ? Number(ratio.toFixed(1)) : Math.round(ratio)
+  const forms = Number.isInteger(shown) ? pluralForm(shown, ['раз', 'раза', 'раз']) : 'раза'
+  return `в ${formatAmount(shown)} ${forms}`
+}
+
+/** How much dearer than the cheapest, in words a buyer says: «на 15% дороже»,
+ * «в 3,2 раза дороже». */
+export function dearerWords(ratio) {
+  if (ratio == null) return null
+  if (ratio < 1.005) return 'дешевле всех'
+  if (ratio < 2) return `на ${Math.max(1, Math.round((ratio - 1) * 100))}% дороже`
+  return `${timesWords(ratio)} дороже`
+}
+
+const rublesShown = (value, exact = false) => `${exact ? '' : '≈ '}${value >= 10 ? Math.round(value).toLocaleString('ru-RU') : formatAmount(value)} руб.`
+
+/** Set prices side by side in rubles.
+ *
+ * `entries`: [{ key, name, amount, currency, unit }]. Returns null with fewer
+ * than two comparable prices; otherwise `rows` (key → { rubles, unit, ratio,
+ * words }) and a `summary` sentence: the cheapest against the dearest. Only
+ * prices of the commonest measure are compared — grams are not set against
+ * millilitres. The unit shown is the cheapest offer's own. */
+export function priceComparison(entries = [], rates = rubRates) {
+  const priced = entries
+    .map(entry => ({ entry, value: rublesPerBase(entry, rates) }))
+    .filter(({ value }) => value && value.perBase > 0)
+  if (priced.length < 2) return null
+  const counts = {}
+  for (const { value } of priced) counts[value.measure] = (counts[value.measure] || 0) + 1
+  const measure = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0]
+  const same = priced.filter(({ value }) => value.measure === measure).sort((a, b) => a.value.perBase - b.value.perBase)
+  if (same.length < 2) return null
+  const cheapest = same[0]
+  const dearest = same[same.length - 1]
+  const shownUnit = unitWord(cheapest.entry.unit)
+  const factor = MEASURE[shownUnit][1]
+  const rows = new Map(same.map(({ entry, value }) => {
+    const ratio = value.perBase / cheapest.value.perBase
+    return [entry.key, { rubles: value.perBase * factor, unit: shownUnit, ratio, words: dearerWords(ratio), price: `${rublesShown(value.perBase * factor, value.exact)} за 1 ${shownUnit}` }]
+  }))
+  const ratio = dearest.value.perBase / cheapest.value.perBase
+  const summary = ratio < 1.005
+    ? `Цены за 1 ${shownUnit} у всех почти одинаковые: ${rublesShown(cheapest.value.perBase * factor, cheapest.value.exact)}`
+    : `Дешевле всех — ${cheapest.entry.name}: ${rublesShown(cheapest.value.perBase * factor, cheapest.value.exact)} за 1 ${shownUnit}. `
+      + `Это ${ratio < 2 ? `на ${Math.round((1 - 1 / ratio) * 100)}% дешевле` : `${timesWords(ratio)} дешевле`}, чем у ${dearest.entry.name}: ${rublesShown(dearest.value.perBase * factor, dearest.value.exact)}`
+  return { rows, summary, cheapestKey: cheapest.entry.key, compared: same.length }
+}

@@ -181,3 +181,24 @@ test('basis and minimum order are explained in words', () => {
   assert.equal(offerBasisWords({}), null)
   assert.equal(offerNoteWords({ moq: '500 KG', paymentTerms: '100% T/T' }), 'минимальный заказ 500 кг; 100% T/T')
 })
+
+test('prices are compared in rubles per the same unit, against the cheapest', async () => {
+  const { priceComparison, dearerWords } = await import('./offers.js')
+  const rates = { CNY: 11, USD: 80 }
+  const result = priceComparison([
+    { key: 'r', name: 'ООО «Реахим-Сервис»', amount: '690', currency: 'RUB', unit: 'кг' },
+    { key: 's', name: 'Sigma-Aldrich', amount: '22 400', currency: 'RUB', unit: 'кг' },
+    { key: 'l', name: 'Loba', amount: '11.5', currency: 'USD', unit: 'KG' },
+    { key: 'm', name: 'Macklin', amount: '98.64', currency: 'CNY', unit: 'g' },
+    { key: 'x', name: 'Без валюты', amount: '5', currency: null, unit: 'кг' },
+  ], rates)
+  assert.equal(plain(result.summary), 'Дешевле всех — ООО «Реахим-Сервис»: 690 руб. за 1 кг. Это в 1 573 раза дешевле, чем у Macklin: ≈ 1 085 040 руб.')
+  assert.equal(result.rows.get('r').words, 'дешевле всех')
+  assert.equal(result.rows.get('l').words, 'на 33% дороже')
+  assert.equal(plain(result.rows.get('l').price), '≈ 920 руб. за 1 кг')
+  assert.equal(result.rows.get('s').words, 'в 32 раза дороже')
+  assert.equal(result.rows.has('x'), false)
+  assert.equal(priceComparison([{ key: 'a', amount: 1, currency: 'RUB', unit: 'кг' }], rates), null)
+  assert.equal(dearerWords(2.5), 'в 2,5 раза дороже')
+  assert.equal(dearerWords(5), 'в 5 раз дороже')
+})

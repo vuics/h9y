@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { procurementApi } from '../api/client'
 import { procurementKeys } from '../api/queryKeys'
 import { bulkSellers, priceStrip, unpricedSellers, webOfferRows } from '../lib/memberSteps'
-import { deliveryWords, groupPacksBySeller, humanPrice, moneyWords, packsWord } from '../lib/offers'
+import { deliveryWords, groupPacksBySeller, humanPrice, moneyWords, packsWord, priceComparison } from '../lib/offers'
+import { ComparedWords, PriceComparisonNote } from './PriceComparison'
 import { ChevronDown, ChevronRight, ExternalLink, Refresh } from './icons'
 import { SupplierName } from './SupplierOrigin'
 
@@ -62,7 +63,8 @@ function SellerTable({ rows }) {
     return next
   })
   const sellers = groupPacksBySeller(rows)
-  return <div className="pr-table-wrap"><table className="pr-table pr-member-offers__table pr-web-sellers">
+  const comparison = priceComparison(sellers.map(seller => ({ key: seller.key, name: seller.seller, amount: seller.best.unitPrice, currency: seller.best.currency, unit: seller.best.unit })))
+  return <><PriceComparisonNote comparison={comparison} /><div className="pr-table-wrap"><table className="pr-table pr-member-offers__table pr-web-sellers">
     <thead><tr><th>Продавец</th><th>Цена</th><th>Фасовка</th><th>Цена за 1 г или 1 мл</th><th>Чистота</th><th>Наличие и срок</th></tr></thead>
     <tbody>{sellers.map(seller => {
       const unfolded = open.has(seller.key)
@@ -77,7 +79,7 @@ function SellerTable({ rows }) {
               {unfolded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}{unfolded ? 'свернуть' : `ещё ${rest.length}, всего ${packsWord(seller.count)}`}
             </button>}
           </td>
-          <td>{webOfferUnitPrice(seller.best) || '—'}</td>
+          <td>{webOfferUnitPrice(seller.best) || '—'}{comparison && <ComparedWords row={comparison.rows.get(seller.key)} />}</td>
           <td>{seller.best.purity || '—'}</td>
           <td>{webOfferStock(seller.best) || 'срок не указан'}</td>
         </tr>
@@ -91,7 +93,7 @@ function SellerTable({ rows }) {
         </tr>)}
       </React.Fragment>
     })}</tbody>
-  </table></div>
+  </table></div></>
 }
 
 /** Prices a position's candidates publish on their sites. Read when opened: the

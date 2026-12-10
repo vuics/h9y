@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { filterCounts, foundSummary, memberGroup, needsMarketplaceAction, nextActions, offerTotals, requestsSummary } from './campaignView.js'
+import { filterCounts, foundSummary, foundCounts, requestCounts, memberGroup, needsMarketplaceAction, nextActions, offerTotals, requestsSummary } from './campaignView.js'
 
 const member = (extra = {}) => ({ cardId: 7, stage: 'SOURCING', ...extra })
 
@@ -54,4 +54,10 @@ test('offers are counted from the offers, not from answers to letters', () => {
   ])
   assert.deepEqual(offerTotals(groups), { offers: 3, priced: 1 })
   assert.deepEqual(offerTotals(new Map()), { offers: 0, priced: 0 })
+})
+
+test('the counts become icons with a number; the words stay for the tooltip', () => {
+  assert.deepEqual(foundCounts(member({ candidateCount: 7, contactCount: 5 })).map(({ key, value }) => [key, value]), [['found', 7], ['contacts', 5], ['verified', 0]])
+  assert.equal(foundCounts(member()), null)
+  assert.deepEqual(requestCounts(member({ requestCount: 6, responseCount: 2 })).map(({ value, label }) => `${value} ${label}`), ['6 запросов цен отправлено', '2 поставщиков ответили'])
 })

@@ -6,14 +6,15 @@ import { StatusBadge } from './StatusBadge'
 import { CampaignMemberProgress } from './CampaignMemberProgress'
 import { WebOffers } from './WebOffers'
 import { NormalizedMark } from './NormalizedMark'
-import { ChevronDown, ChevronRight } from './icons'
+import { Check, ChevronDown, ChevronRight, Inbox, Mail, Search, Send } from './icons'
+import { ComparedPrice, PriceComparisonNote } from './PriceComparison'
 import { RowMenu } from './RowMenu'
 import { readableAgentError } from '../lib/agentText'
 import { memberPhase, phaseLabel, phaseOfFilter } from '../lib/campaignPhases'
 import { memberStep, stepLabel, stepOfFilter, webPriceLine, webPriceSummary } from '../lib/memberSteps'
 import { formatPrice } from '../lib/price'
 import { channelLabel } from '../lib/thread'
-import { leadTimeWords, marketplaceOf, offerBasisWords, offerNoteWords, priceSummary, pricedCount, quantityWords, sortByOrigin, splitSuppliers, statusTally, supplierOrigin, threadsWithOffers } from '../lib/offers'
+import { leadTimeWords, marketplaceOf, priceComparison, offerBasisWords, offerNoteWords, priceSummary, pricedCount, quantityWords, sortByOrigin, splitSuppliers, statusTally, supplierOrigin, threadsWithOffers } from '../lib/offers'
 import { SupplierName } from './SupplierOrigin'
 import { contentOf, memberAwaitsReview, memberStuck, resolveOpen, rowOpenByMode, sectionOpenByMode, waitingOf } from '../lib/memberSections'
 import { reviewBadges, reviewOpen } from '../lib/campaignReview'
@@ -28,7 +29,7 @@ import { useProcurementPermissions } from '../hooks/useProcurementPermissions'
 import { longestSilence } from '../lib/threadRibbon'
 import {
   filterMembers, foundSummary, marketplaceWaits, memberGroup, needsMarketplaceAction,
-  nextActions, requestsSummary,
+  nextActions, requestsSummary, foundCounts, requestCounts,
 } from '../lib/campaignView'
 import { plural } from './SourcingSettings'
 
@@ -111,6 +112,7 @@ function MemberSections({
   })
   // Russian suppliers first, unfriendly countries last; by price within each.
   const offered = sortByOrigin(splitSuppliers(offers, threads).offered, ({ offer }) => supplierOrigin(offer.supplierCountry, offer.supplierWebsite))
+  const comparison = priceComparison(offered.map(({ offer }) => ({ key: offer.id, name: offer.supplierName, amount: offer.price, currency: offer.currency, unit: offer.priceUnit })))
   const lines = threadsWithOffers(offers, threads)
   const prices = priceSummary(offers)
   const webPrices = member.webPriceCount || 0
@@ -161,9 +163,10 @@ function MemberSections({
       onToggle={() => onToggle('offers')}
     >
       {offered.length > 0 && <div className="pr-member-offers">
+        <PriceComparisonNote comparison={comparison} />
         <div className="pr-table-wrap"><table className="pr-table pr-member-offers__table">
           <thead><tr>
-            <th>Поставщик</th><th>Цена</th><th>Условия доставки</th><th>Количество</th><th>Чистота</th><th>Срок поставки</th><th>Примечание</th>
+            <th>Поставщик</th><th>Цена</th>{comparison && <th>В рублях</th>}<th>Условия доставки</th><th>Количество</th><th>Чистота</th><th>Срок поставки</th><th>Примечание</th>
           </tr></thead>
           <tbody>{offered.map(({ offer, thread }) => <tr key={offer.id}>
             <td>
@@ -177,6 +180,7 @@ function MemberSections({
             <td className="pr-member-offers__price">
               <Link to={`/procurement/proposals/${offer.id}`} title="Открыть предложение">{formatPrice(offer) || 'цены нет'}</Link>
             </td>
+            {comparison && <td><ComparedPrice row={comparison.rows.get(offer.id)} /></td>}
             <td className="pr-member-offers__basis">{(() => {
               const [basis, meaning] = (offerBasisWords(offer) || 'не указаны').split(' — ')
               return <>{basis}{meaning && <small>{meaning}</small>}</>
@@ -389,6 +393,21 @@ function MemberSections({
  * used to be two long blocks below it: a substance's conversations and its
  * marketplace request now live inside its own row.
  */
+const COUNT_ICONS = { found: Search, contacts: Mail, verified: Check, sent: Send, answered: Inbox }
+
+/** A row's counts as icon + number; the words are in the tooltip. */
+function CountIcons({ counts, summary }) {
+  if (!counts) return '—'
+  return <span className="pr-count-icons" role="img" aria-label={summary} title={summary}>
+    {counts.map(({ key, value, label }) => {
+      const Glyph = COUNT_ICONS[key]
+      return <span key={key} className={`pr-count-icons__item pr-count-icons__item--${key}${value ? '' : ' is-zero'}`} title={`${value} — ${label}`}>
+        <Glyph size={14} aria-hidden="true" />{value}
+      </span>
+    })}
+  </span>
+}
+
 export function CampaignMembers({
   campaign, members, stageLabels, marketplaceLabels, threadStatusLabels,
   conversationsByCard, marketplaceByCard, offersByCard, offersLoading,
@@ -640,8 +659,8 @@ export function CampaignMembers({
                 paused={campaign.status === 'PAUSED'}
               />
             </div></td>
-            <td className="pr-members__found">{foundSummary(member)}</td>
-            <td>{requestsSummary(member)}</td>
+            <td className="pr-members__found"><CountIcons counts={foundCounts(member)} summary={foundSummary(member)} /></td>
+            <td><CountIcons counts={requestCounts(member)} summary={requestsSummary(member)} /></td>
             <td className="pr-members__offers">
               {/* The prices open the comparison they came from: that table is
                   the result the whole purchase is run for. */}

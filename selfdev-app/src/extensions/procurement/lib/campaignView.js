@@ -95,6 +95,26 @@ export function foundSummary(member) {
   return `${member.candidateCount} найдено, ${member.contactCount || 0} с адресом, ${member.verifiedCount || 0} подтверждено`
 }
 
+/** The same counts as icons with a number each; the words go to the tooltip
+ * and to screen readers. Filipp asked for icons here: three short numbers
+ * with a picture read faster than a sentence in every row. */
+export function foundCounts(member) {
+  if (!member.candidateCount) return null
+  return [
+    { key: 'found', value: member.candidateCount, label: 'найдено поставщиков' },
+    { key: 'contacts', value: member.contactCount || 0, label: 'с адресом для запроса' },
+    { key: 'verified', value: member.verifiedCount || 0, label: 'подтверждено вами' },
+  ]
+}
+
+export function requestCounts(member) {
+  if (!member.requestCount) return null
+  return [
+    { key: 'sent', value: member.requestCount, label: 'запросов цен отправлено' },
+    { key: 'answered', value: member.responseCount || 0, label: 'поставщиков ответили' },
+  ]
+}
+
 /** "6 → 2": requests that went out, answers that came back. */
 export function requestsSummary(member) {
   if (!member.requestCount) return '—'
