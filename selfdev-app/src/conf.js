@@ -87,6 +87,13 @@ const conf = {
     registryUrl: import.meta.env.VITE_APPS_REGISTRY_URL || 'https://hyag.org',
   },
 
+  // The procurement workspace's own app (prc.h9y.ai). Set, the platform hands
+  // procurement over to it: the menu item and any /procurement link open
+  // there, and a buyer is sent there. Unset, the workspace stays in this app.
+  procurementApp: {
+    url: (import.meta.env.VITE_PROCUREMENT_APP_URL || '').replace(/\/$/, ''),
+  },
+
   docs: {
     enable: bool(import.meta.env.VITE_DOCS_ENABLE || true),
     // url: import.meta.env.VITE_DOCS_URL || 'http://docs.dev.local:9298/',

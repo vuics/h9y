@@ -13,9 +13,35 @@ export const isPlatformAdmin = user => Array.isArray(user?.roles) && user.roles.
 
 const PROCUREMENT_GRANTED = new Set(['active', 'service-unavailable'])
 
-export function procurementOnly({ user, activation }) {
-  return Boolean(user?.email) && !isPlatformAdmin(user) && PROCUREMENT_GRANTED.has(activation?.state)
+/** The procurement service lets this person use the platform too.
+ *
+ * Its operator (PROCUREMENT_SUPERADMINS) works across organizations and keeps
+ * the platform; so does anyone it has added to no organization. Only an answer
+ * from a running service counts: while it restarts, a buyer stays a buyer.
+ * The API guard (selfdev-api middleware/platform-access.js) reads the same flag.
+ */
+const platformAllowed = capability =>
+  capability?.serviceAvailable !== false && capability?.platformAccess === true
+
+export function procurementOnly({ user, activation, capability }) {
+  return Boolean(user?.email) &&
+    !isPlatformAdmin(user) &&
+    !platformAllowed(capability) &&
+    PROCUREMENT_GRANTED.has(activation?.state)
 }
 
 /** Where a buyer lands instead of a platform page. */
 export const PROCUREMENT_HOME = '/procurement'
+
+/** The same page in the procurement app, when there is one (conf.procurementApp).
+ *
+ * Keeps old links working after the move: /procurement/cards/42?x=1 on the
+ * platform opens /procurement/cards/42?x=1 there. Empty when the workspace
+ * still lives in this app.
+ */
+export function procurementAppHref(appUrl, path = PROCUREMENT_HOME, search = '') {
+  const base = String(appUrl || '').replace(/\/$/, '')
+  if (!base) return ''
+  const local = String(path || '').startsWith(PROCUREMENT_HOME) ? path : PROCUREMENT_HOME
+  return `${base}${local}${search || ''}`
+}

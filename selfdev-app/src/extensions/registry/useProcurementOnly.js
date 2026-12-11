@@ -6,8 +6,9 @@ import { procurementOnly } from './buyerMode'
 export function useProcurementOnly() {
   const { user } = useIndexContext()
   const { getExtension, loading } = useExtensions()
+  const procurement = getExtension('procurement')
   return {
-    procurementOnly: procurementOnly({ user, activation: getExtension('procurement')?.activation }),
+    procurementOnly: procurementOnly({ user, activation: procurement?.activation, capability: procurement?.capability }),
     loading,
   }
 }

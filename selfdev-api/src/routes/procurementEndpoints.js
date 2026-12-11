@@ -30,6 +30,7 @@ export const PROCUREMENT_ENDPOINTS = [
   { method: 'GET', path: '/analytics/prices' },
   { method: 'GET', path: '/analytics/supply-base' },
   { method: 'GET', path: '/analytics/trends' },
+  { method: 'GET', path: '/assistant' },
   { method: 'GET', path: '/campaigns' },
   { method: 'POST', path: '/campaigns' },
   { method: 'GET', path: '/campaigns/{campaign_id}' },

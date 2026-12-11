@@ -24,6 +24,7 @@ import restAPI from './rest-api.js'
 import { subscriptionsWebhook } from './routes/subscriptions.js'
 import routes from './routes/index.js'
 import session from './middleware/session.js'
+import { platformAccessGuard } from './middleware/platform-access.js'
 import { sendError } from './middleware/errors.js'
 
 // Connect to MongoDB through Mongoose driver
@@ -143,6 +144,9 @@ app.use(session)
 
 // Authentication
 auth(app)
+
+// Workspace-only people (an extension's buyers) reach their workspace only
+app.use(platformAccessGuard())
 
 // Routes
 app.use('/', routes)

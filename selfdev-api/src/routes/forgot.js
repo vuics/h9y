@@ -12,7 +12,10 @@ import { transporter } from '../mailer.js'
 const verbose = Verbose('sd:routes/forgot'); verbose('')
 const router = Router()
 
+import { resetOrigin } from '../utils/appOrigin.js'
+
 const app = router
+
 app.post('/', async (req, res, next) => {
   // verbose('forgot req.body:', req.body)
   const { email } = req.body
@@ -71,7 +74,7 @@ Hi,
 We just received a requested to reset your password on Self-developing AI.
 
 Please, click the link below to reset password:
-${conf.webApp.origin + '/reset?token=' + token}
+${resetOrigin(req) + '/reset?token=' + token}
 
 This link will expire within ${conf.reset.expiresMinutes} minutes.
 

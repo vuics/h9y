@@ -15,7 +15,7 @@ import Logo from './Logo'
 import { useIndexContext } from './IndexContext'
 import { useExtensions } from '../extensions/registry/ExtensionContext'
 import { useProcurementOnly } from '../extensions/registry/useProcurementOnly'
-import { PROCUREMENT_HOME } from '../extensions/registry/buyerMode'
+import { PROCUREMENT_HOME, procurementAppHref } from '../extensions/registry/buyerMode'
 
 export default function Menubar ({ children }) {
   const { user } = useIndexContext()
@@ -108,7 +108,10 @@ export default function Menubar ({ children }) {
       {(buyer ? [] : extensionNavigation).map(item => (
         <Menu.Item
           key={item.id}
-          onClick={() => navigate(item.path)}
+          // Procurement in its own app opens there: the app switch.
+          onClick={() => (item.id === 'procurement' && conf.procurementApp.url
+            ? window.location.assign(procurementAppHref(conf.procurementApp.url, item.path))
+            : navigate(item.path))}
           active={pathname === item.path || pathname.startsWith(`${item.path}/`)}
         >
           <Icon name={item.icon || 'puzzle piece'} />

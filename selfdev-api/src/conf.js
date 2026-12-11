@@ -164,6 +164,11 @@ const conf = {
     url: process.env.AGENCY_URL || 'http://127.0.0.1:6600/v1',
   },
 
+  // middleware/platform-access.js. Off only to roll the guard back.
+  platformAccess: {
+    guard: bool(process.env.PLATFORM_ACCESS_GUARD || true),
+  },
+
   procurement: {
     enabled: bool(process.env.PROCUREMENT_ENABLED || false),
     serviceUrl: (process.env.PROCUREMENT_SERVICE_URL || '').replace(/\/$/, ''),

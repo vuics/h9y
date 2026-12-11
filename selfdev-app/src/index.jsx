@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import ReactDOM from 'react-dom/client';
 import 'semantic-ui-css/semantic.min.css'
 import './index.css';
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { Loader, } from 'semantic-ui-react'
 
@@ -14,7 +14,7 @@ import UmamiLoader from './components/UmamiLoader'
 import { ExtensionProvider } from './extensions/registry/ExtensionContext'
 import ExtensionRoute from './extensions/registry/ExtensionRoute'
 import { useProcurementOnly } from './extensions/registry/useProcurementOnly'
-import { PROCUREMENT_HOME } from './extensions/registry/buyerMode'
+import { PROCUREMENT_HOME, procurementAppHref } from './extensions/registry/buyerMode'
 
 import Home from './Home'
 
@@ -97,6 +97,24 @@ const PlatformPage = ({ children }) => {
   }
   if (procurementOnly) return <Navigate to={PROCUREMENT_HOME} replace />
   return children
+}
+
+/** /procurement here: the procurement app's same page once it has its own
+ * app (conf.procurementApp), the workspace in this app until then. */
+const ProcurementEntry = () => {
+  const { pathname, search } = useLocation()
+  const href = procurementAppHref(conf.procurementApp.url, pathname, search)
+  useEffect(() => {
+    if (href) window.location.replace(href)
+  }, [href])
+  if (href) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+        <Loader active inline="centered" size="large" />
+      </div>
+    )
+  }
+  return <ExtensionRoute id="procurement" />
 }
 
 const Secret = ({ children }) => {
@@ -262,7 +280,7 @@ function Index () {
           <Route path="/apps" element={(<Private><PlatformPage> <Apps/> </PlatformPage></Private>)}/>
         )}
 
-        <Route path="/procurement/*" element={(<Private><ExtensionRoute id="procurement" /></Private>)}/>
+        <Route path="/procurement/*" element={(<Private><ProcurementEntry /></Private>)}/>
 
         { conf.profile.enable && (
           <Route path='/profile' element={(<Private> <Profile /> </Private>)}/>

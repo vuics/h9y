@@ -58,27 +58,18 @@ export function disabledProcurementCapability(reason = 'Disabled by installation
   }
 }
 
-router.get('/', checkAuth, async (req, res) => {
-  if (!conf.procurement.enabled) {
-    return res.json({ apiVersion: 1, extensions: [disabledProcurementCapability()] })
-  }
+/** The procurement capability for the person behind `req`, as the workspace sees it.
+ *
+ * Shared by the capability route and by the platform-access guard
+ * (middleware/platform-access.js), so both read the same answer.
+ */
+export async function procurementCapability(req) {
+  if (!conf.procurement.enabled) return disabledProcurementCapability()
   if (!conf.procurement.serviceUrl) {
-    return res.json({
-      apiVersion: 1,
-      extensions: [{
-        ...disabledProcurementCapability('PROCUREMENT_SERVICE_URL is not configured'),
-        enabled: true,
-      }],
-    })
+    return { ...disabledProcurementCapability('PROCUREMENT_SERVICE_URL is not configured'), enabled: true }
   }
   if (!conf.procurement.serviceToken) {
-    return res.json({
-      apiVersion: 1,
-      extensions: [{
-        ...disabledProcurementCapability('PROCUREMENT_SERVICE_TOKEN is not configured'),
-        enabled: true,
-      }],
-    })
+    return { ...disabledProcurementCapability('PROCUREMENT_SERVICE_TOKEN is not configured'), enabled: true }
   }
   try {
     const response = await axios.get(`${conf.procurement.serviceUrl}/capabilities`, {
@@ -86,43 +77,45 @@ router.get('/', checkAuth, async (req, res) => {
       timeout: conf.procurement.timeoutMs,
     })
     const capability = response.data || {}
-    return res.json({
-      apiVersion: 1,
-      extensions: [{
-        id: 'procurement',
-        title: 'Procurement',
-        enabled: capability.enabled === true,
-        apiVersion: Number(capability.apiVersion),
-        permissions: Array.isArray(capability.permissions) ? capability.permissions : [],
-        features: normalizeFeatures(capability.features),
-        // Which organization this person works in; null on an installation
-        // with a single organization or for someone added to none yet.
-        organization: capability.organization && typeof capability.organization === 'object'
-          ? { id: String(capability.organization.id || ''), name: String(capability.organization.name || '') }
-          : null,
-        serviceAvailable: true,
-        reason: capability.reason,
-      }],
-    })
+    return {
+      id: 'procurement',
+      title: 'Procurement',
+      enabled: capability.enabled === true,
+      apiVersion: Number(capability.apiVersion),
+      permissions: Array.isArray(capability.permissions) ? capability.permissions : [],
+      features: normalizeFeatures(capability.features),
+      // Which organization this person works in; null on an installation
+      // with a single organization or for someone added to none yet.
+      organization: capability.organization && typeof capability.organization === 'object'
+        ? { id: String(capability.organization.id || ''), name: String(capability.organization.name || '') }
+        : null,
+      // False when the extension holds this person to its own workspace: they
+      // came for it, not for the platform (middleware/platform-access.js).
+      // Anything but an explicit false leaves platform access as it was.
+      platformAccess: capability.platformAccess !== false,
+      serviceAvailable: true,
+      reason: capability.reason,
+    }
   } catch (error) {
-    return res.json({
-      apiVersion: 1,
-      extensions: [{
-        id: 'procurement',
-        title: 'Procurement',
-        enabled: true,
-        apiVersion: conf.procurement.extensionApiVersion,
-        permissions: [],
-        // The service is unreachable, so nothing it gates can be offered: an
-        // absent flag must not read as "enabled" while the check is failing.
-        features: {},
-        serviceAvailable: false,
-        reason: error.code === 'ECONNABORTED'
-          ? 'Procurement capability check timed out'
-          : 'Procurement service is unavailable',
-      }],
-    })
+    return {
+      id: 'procurement',
+      title: 'Procurement',
+      enabled: true,
+      apiVersion: conf.procurement.extensionApiVersion,
+      permissions: [],
+      // The service is unreachable, so nothing it gates can be offered: an
+      // absent flag must not read as "enabled" while the check is failing.
+      features: {},
+      serviceAvailable: false,
+      reason: error.code === 'ECONNABORTED'
+        ? 'Procurement capability check timed out'
+        : 'Procurement service is unavailable',
+    }
   }
+}
+
+router.get('/', checkAuth, async (req, res) => {
+  return res.json({ apiVersion: 1, extensions: [await procurementCapability(req)] })
 })
 
 export { identityHeaders, organizationHeader }
