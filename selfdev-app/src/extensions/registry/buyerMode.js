@@ -13,21 +13,48 @@ export const isPlatformAdmin = user => Array.isArray(user?.roles) && user.roles.
 
 const PROCUREMENT_GRANTED = new Set(['active', 'service-unavailable'])
 
-/** The procurement service lets this person use the platform too.
+/** Whether the procurement service lets this person use the platform too.
  *
  * Its operator (PROCUREMENT_SUPERADMINS) works across organizations and keeps
- * the platform; so does anyone it has added to no organization. Only an answer
- * from a running service counts: while it restarts, a buyer stays a buyer.
- * The API guard (selfdev-api middleware/platform-access.js) reads the same flag.
+ * the platform; so does anyone it has added to no organization; a buyer of an
+ * organization does not. While the service restarts it cannot say, so the last
+ * answer it gave stands (`remembered`), and with none the platform stays open:
+ * the same rule as the API guard (selfdev-api middleware/platform-access.js),
+ * so a restart neither shows a buyer the platform nor locks the operator out.
  */
-const platformAllowed = capability =>
-  capability?.serviceAvailable !== false && capability?.platformAccess === true
+export function platformAccessOf(capability, remembered) {
+  if (capability?.serviceAvailable !== false && typeof capability?.platformAccess === 'boolean') {
+    return capability.platformAccess
+  }
+  return typeof remembered === 'boolean' ? remembered : true
+}
 
-export function procurementOnly({ user, activation, capability }) {
+export function procurementOnly({ user, activation, capability, remembered }) {
   return Boolean(user?.email) &&
     !isPlatformAdmin(user) &&
-    !platformAllowed(capability) &&
+    !platformAccessOf(capability, remembered) &&
     PROCUREMENT_GRANTED.has(activation?.state)
+}
+
+/** The last answer per person, kept in the browser across a service restart. */
+const rememberedKey = user => `procurement.platformAccess.${user?._id || user?.email || ''}`
+
+export function readRememberedPlatformAccess(user, storage = globalThis.localStorage) {
+  try {
+    const value = storage?.getItem(rememberedKey(user))
+    return value === 'true' ? true : value === 'false' ? false : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function rememberPlatformAccess(user, capability, storage = globalThis.localStorage) {
+  if (!user || capability?.serviceAvailable === false || typeof capability?.platformAccess !== 'boolean') return
+  try {
+    storage?.setItem(rememberedKey(user), String(capability.platformAccess))
+  } catch {
+    // Private mode or a full quota: the next restart falls back to "open".
+  }
 }
 
 /** Where a buyer lands instead of a platform page. */

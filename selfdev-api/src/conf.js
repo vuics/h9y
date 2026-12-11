@@ -175,6 +175,10 @@ const conf = {
     serviceToken: process.env.PROCUREMENT_SERVICE_TOKEN || '',
     extensionApiVersion: num(process.env.PROCUREMENT_EXTENSION_API_VERSION || 1),
     timeoutMs: num(process.env.PROCUREMENT_SERVICE_TIMEOUT_MS || 60000),
+    // The capability check sits in front of platform requests (the access
+    // guard, /v1/extensions): a hung procurement service must not hold the
+    // platform, so it gets seconds, not the minute its own pages may take.
+    capabilityTimeoutMs: num(process.env.PROCUREMENT_CAPABILITY_TIMEOUT_MS || 3000),
     sourcingTimeoutMs: num(process.env.PROCUREMENT_SOURCING_TIMEOUT_MS || 180000),
     echemiTimeoutMs: num(process.env.PROCUREMENT_ECHEMI_TIMEOUT_MS || 90000),
     echemiQuoteCollectionTimeoutMs: num(process.env.PROCUREMENT_ECHEMI_QUOTE_COLLECTION_TIMEOUT_MS || 900000),

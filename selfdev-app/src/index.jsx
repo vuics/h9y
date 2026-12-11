@@ -85,10 +85,15 @@ const Private = ({ children }) => {
 
 
 /** A platform page: a buyer who has access only to purchases is taken to
- * them instead — after signing in too, since the start page is one of these. */
+ * them instead — after signing in too, since the start page is one of these.
+ *
+ * The platform works without any extension, so it does not wait for one: the
+ * page shows at once and moves only when the answer says so. Only a person
+ * this browser already knows as a buyer waits, so as not to flash the
+ * platform at them. */
 const PlatformPage = ({ children }) => {
-  const { procurementOnly, loading } = useProcurementOnly()
-  if (loading) {
+  const { procurementOnly, loading, knownBuyer } = useProcurementOnly()
+  if (loading && knownBuyer) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
         <Loader active inline="centered" size="large" />

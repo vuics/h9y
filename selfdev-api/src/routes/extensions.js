@@ -74,7 +74,7 @@ export async function procurementCapability(req) {
   try {
     const response = await axios.get(`${conf.procurement.serviceUrl}/capabilities`, {
       headers: { ...identityHeaders(req.user), ...organizationHeader(req) },
-      timeout: conf.procurement.timeoutMs,
+      timeout: conf.procurement.capabilityTimeoutMs,
     })
     const capability = response.data || {}
     return {
