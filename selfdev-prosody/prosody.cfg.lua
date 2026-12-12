@@ -124,14 +124,8 @@ modules_disabled = {
 http_ports = { 5280 }
 http_interfaces = { "*" }
 https_ports = { 5281 }
--- Plain ws:// and unencrypted password logins, for h9y-standalone only, whose
--- browser client talks to port 5280 directly with no TLS in front. Anywhere
--- else (behind an ingress or traefik that terminates TLS) keep the defaults:
--- encryption required, no plaintext passwords.
-if os.getenv("PROSODY_ALLOW_PLAINTEXT") == "true" then
-  c2s_require_encryption = false
-  allow_unencrypted_plain_auth = true
-end
+c2s_require_encryption = false
+allow_unencrypted_plain_auth = true
 
 -- Allow insecure HTTP: This tells Prosody that HTTP BOSH is acceptable.
 consider_bosh_secure = false
