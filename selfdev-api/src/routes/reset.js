@@ -35,7 +35,7 @@ app.post('/', async (req, res, next) => {
   let user = null
   try {
     user = await User.findOne({ 'resetPassword.token': token }).exec()
-    verbose('user:', user)
+    verbose('user:', user?._id)
     if (!user) {
       return res.status(404).json({
         result: 'error',

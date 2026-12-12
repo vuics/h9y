@@ -198,7 +198,7 @@ router.delete('/client/:bridgeId', checkAuth, async (req, res, next) => {
       if (response.status >= 400) {
         throw new Error(`Error registering client bridge, status: ${response.status}`)
       }
-      verbose('Unregister client bridge XMPP credentials from bridge doc:', bridge);
+      verbose('Unregister client bridge XMPP credentials from bridge doc:', bridge._id);
       const out = {
         result: 'ok',
       }

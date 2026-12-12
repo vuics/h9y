@@ -67,7 +67,7 @@ async function handleExpiredSubscription({ user }) {
       confirmationUrl,
     }
     await user.save();
-    verbose('Updated yookassa data in user document:', user);
+    verbose('Updated yookassa data in user document:', user._id);
     await handlePaymentStatus({ user, paymentData, autopayment: true })
 
     if (confirmationUrl) {

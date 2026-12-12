@@ -19,7 +19,7 @@ export default class Scheduler extends Connector {
     // const { bridge } = args
     verbose('Scheduler constructed')
 
-    verbose('this.bridge:', this.bridge)
+    verbose('this.bridge:', this.bridge?._id)
 
     this.xmppAgent = new XmppAgent({
       agent: {

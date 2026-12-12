@@ -1,3 +1,4 @@
+import { redactSecrets } from './utils/redact.js'
 import { config } from 'dotenv'
 import { randomUUID } from 'crypto'
 import lodash from 'lodash'
@@ -698,32 +699,11 @@ const conf = {
 
 export default conf
 
+// The configuration as it is printed at start: every secret redacted by its
+// key name (`utils/redact.js`), the database URL and the SSH login dropped.
 export const revealConf = () => {
-  const publicConf = cloneDeep(conf)
-
-  delete publicConf.session.secret
-  delete publicConf.db.sslPass
-  delete publicConf.jwt.secret
+  const publicConf = redactSecrets(cloneDeep(conf))
   delete publicConf.db.url
-  delete publicConf.smtp.pass
-
-  delete publicConf.stripe.publishableKey
-  delete publicConf.stripe.secretKey
-  delete publicConf.stripe.webhookSecret
-  delete publicConf.yookassa.apiKey
-
-  delete publicConf.vault.token
-  delete publicConf.vault.unsealKeys
-
-  delete publicConf.xmpp.password
-
-  delete publicConf.firefly.password
-
-  delete publicConf.freeswitch.password
   delete publicConf.freeswitch.sshUsername
-  delete publicConf.freeswitch.sshPassword
-
-  delete publicConf.opensearch.password
-
   return publicConf
 }

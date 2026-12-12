@@ -123,7 +123,7 @@ async function activateYookassaPlan({ user, paymentData, autopayment }) {
   user.yookassa.cancelationReason = undefined
   user.yookassa.pending = undefined
   await user.save();
-  verbose('Updated yookassa data in user document:', user);
+  verbose('Updated yookassa data in user document:', user._id);
   await updateUserLimits({ user })
 }
 
@@ -135,7 +135,7 @@ async function cancelYookassaPlan({ user, cancelationReason }) {
   user.yookassa.cancelationReason = cancelationReason
   user.yookassa.pending = undefined
   await user.save();
-  verbose('Updated yookassa data in user document:', user);
+  verbose('Updated yookassa data in user document:', user._id);
   await updateUserLimits({ user })
 }
 
