@@ -80,8 +80,10 @@ logger = logging.getLogger("agents")
 logging.getLogger("pymongo").setLevel(logging.INFO)
 logging.getLogger("motor").setLevel(logging.INFO)
 logging.getLogger("slixmpp").setLevel(logging.INFO)
-logging.getLogger("httpx").setLevel(logging.INFO)
-logging.getLogger("httpcore").setLevel(logging.INFO)
+# WARNING, not INFO: httpx logs every request's full URL at INFO, and the
+# commander's URLs once carried an agent's XMPP password in the query string.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 # Running agents registry
 running_agents = {}

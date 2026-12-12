@@ -195,20 +195,26 @@ class XmppAgent(ClientXMPP):
         logger.error(f'Error registering user: {self.jid}')
 
   async def register_user(self):
-    # logger.info(f'Register a new XMPP user with credentials> user: {self.user}, password: {self.password}')
+    logger.info(f'Register a new XMPP agent: {self.user}')
+    # A POST form body, as the commander expects (selfdev-prosody
+    # commander.sh) and selfdev-api sends: in a GET query string the
+    # password was written into every log that records request URLs.
     try:
       async with httpx.AsyncClient() as client:
-        response = await client.get(
+        response = await client.post(
           f"{XMPP_COMMANDER_URL}/register-agent",
-          params={
+          data={
             "user": self.user,
             "password": self.password,
             "host": self.host,
           },
-          headers={"Content-Type": "application/json"}
         )
       logger.debug(f'XMPP Registration Status Code: {response.status_code}')
-      logger.debug(f'XMPP Registration Data: {response.text}')
+      # Without the commander's echo of its command line: one that predates
+      # selfdev-prosody b356ef06 echoes the password there.
+      logger.debug('XMPP Registration Data: %s', '\n'.join(
+        line for line in response.text.splitlines() if not line.startswith('Command:')
+      ))
       if response.status_code >= 400:
         return False
       return True
