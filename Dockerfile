@@ -178,6 +178,8 @@ WORKDIR /opt/prosody
 COPY selfdev-prosody/entrypoint.sh .
 COPY selfdev-prosody/commander.sh .
 COPY selfdev-prosody/prosody.cfg.lua /etc/prosody/
+# The standalone browser client logs in over plain ws://localhost:5280.
+ENV PROSODY_ALLOW_PLAINTEXT=true
 
 RUN chmod 755 /opt/prosody/entrypoint.sh
 
