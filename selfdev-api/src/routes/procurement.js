@@ -134,7 +134,7 @@ router.all('*', checkAuth, async (req, res) => {
         upstreamData = { detail: { code: 'UPSTREAM_ERROR', message: 'Procurement file request failed.' } }
       }
     }
-    if (req.path.endsWith('/echemi/browser-access')) {
+    if (req.path.endsWith('/echemi/browser-access') || req.path.endsWith('/echemi/checks')) {
       res.set('Cache-Control', 'no-store')
     }
     return res.status(upstream.status).json(

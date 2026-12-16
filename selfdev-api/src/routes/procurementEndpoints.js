@@ -113,6 +113,7 @@ export const PROCUREMENT_ENDPOINTS = [
   { method: 'POST', path: '/communication/simulate' },
   { method: 'GET', path: '/communication/vocabulary' },
   { method: 'GET', path: '/echemi/browser-access' },
+  { method: 'GET', path: '/echemi/checks' },
   { method: 'POST', path: '/echemi/screen-ticket' },
   { method: 'GET', path: '/escalations' },
   { method: 'GET', path: '/escalations/{escalation_id}' },
