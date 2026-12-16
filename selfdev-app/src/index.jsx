@@ -12,7 +12,6 @@ import { IndexContext, usePersistentState, useIndexContext } from './components/
 import { ConditionalXmppProvider } from './components/XmppContext'
 import UmamiLoader from './components/UmamiLoader'
 import { ExtensionProvider } from './extensions/registry/ExtensionContext'
-import ExtensionRoute from './extensions/registry/ExtensionRoute'
 import { useProcurementOnly } from './extensions/registry/useProcurementOnly'
 import { PROCUREMENT_HOME, procurementAppHref } from './extensions/registry/buyerMode'
 
@@ -42,8 +41,6 @@ import Settings from './Settings'
 import reportWebVitals from './reportWebVitals';
 
 const Test = () => (<div>Test</div>)
-const useProcurementVisualFixtures = import.meta.env.DEV &&
-  import.meta.env.VITE_PROCUREMENT_DEV_FIXTURES === 'true'
 
 export const fetchLoginStatus = async () => {
   const res = await axios.get(`${conf.api.url}/login/status`, {
@@ -104,8 +101,10 @@ const PlatformPage = ({ children }) => {
   return children
 }
 
-/** /procurement here: the procurement app's same page once it has its own
- * app (conf.procurementApp), the workspace in this app until then. */
+/** /procurement here: the same page in the procurement app
+ * (conf.procurementApp), which links in letters, the chat and bookmarks still
+ * point to. An installation without that app has no procurement section: the
+ * address leads to the platform's start page. */
 const ProcurementEntry = () => {
   const { pathname, search } = useLocation()
   const href = procurementAppHref(conf.procurementApp.url, pathname, search)
@@ -119,7 +118,7 @@ const ProcurementEntry = () => {
       </div>
     )
   }
-  return <ExtensionRoute id="procurement" />
+  return <Navigate to="/" replace />
 }
 
 const Secret = ({ children }) => {
@@ -175,16 +174,6 @@ function Index () {
   useEffect(() => {
     let mounted = true
     const bootstrapAuth = async () => {
-      if (useProcurementVisualFixtures) {
-        setUser({
-          email: 'procurement.visual-fixture@invalid',
-          firstName: 'Demo',
-          lastName: 'Specialist',
-          roles: ['user'],
-        })
-        setAuthChecked(true)
-        return
-      }
       try {
         const data = await fetchLoginStatus()
         if (mounted && data.isAuthenticated && data.user?.email) {

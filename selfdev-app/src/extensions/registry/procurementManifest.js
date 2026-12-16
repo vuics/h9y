@@ -1,4 +1,8 @@
-/** @type {import('../registry/contracts').SelfdevExtension} */
+/** The procurement section as the platform knows it: a menu item that opens
+ * the procurement app (conf.procurementApp) and the permission that shows it.
+ * The workspace itself lives in that app, not in this build.
+ *
+ * @type {import('./contracts').SelfdevExtension} */
 const manifest = {
   id: 'procurement',
   title: 'Закупки',

@@ -5,20 +5,15 @@ import conf from '../../conf'
 import { useIndexContext } from '../../components/IndexContext'
 import { evaluateExtensionActivation } from './activation'
 import { loadExtensionState } from './loadState'
-import { organizationHeaders } from '../procurement/lib/organization'
+import { organizationHeaders } from './organization'
+import procurementManifest from './procurementManifest'
 
-const buildIncludesProcurement = import.meta.env.VITE_BUILD_PROCUREMENT === 'true'
-const extensionLoaders = buildIncludesProcurement
-  ? { procurement: () => import('../procurement/index.js') }
+// The procurement workspace is its own app (conf.procurementApp, prc.h9y.ai);
+// the platform only links to it, and knows the section only where that app is
+// configured. Without it the platform has no procurement section at all.
+const manifestLoaders = conf.procurementApp.url
+  ? { procurement: async () => ({ default: procurementManifest }) }
   : {}
-const manifestLoaders = buildIncludesProcurement
-  ? { procurement: () => import('../procurement/manifest.js') }
-  : {}
-const useDevFixtures = import.meta.env.DEV &&
-  import.meta.env.VITE_PROCUREMENT_DEV_FIXTURES === 'true'
-const developmentCapabilitiesLoader = import.meta.env.DEV
-  ? () => import('./devCapabilities')
-  : null
 
 const ExtensionContext = createContext({
   loading: true,
@@ -55,18 +50,16 @@ export function ExtensionProvider({ children }) {
       try {
         const state = await loadExtensionState({
           manifestLoaders,
-          fetchCapabilities: async () => (useDevFixtures && developmentCapabilitiesLoader
-            ? (await developmentCapabilitiesLoader()).developmentCapabilities
-            : (await axios.get(`${conf.api.url}/extensions`, {
+          fetchCapabilities: async () => (await axios.get(`${conf.api.url}/extensions`, {
               // The permissions reported depend on the organization a person
               // works in, so the capability check must ask about the same one
               // the procurement requests will use.
               headers: organizationHeaders(),
               withCredentials: true,
-              // A slow network is not an absent section: past this the page
-              // shows «Закупки перезапускаются» and asks again on its own.
+              // Past this the platform carries on without the section and asks
+              // again later (refresh).
               timeout: 20000,
-            })).data),
+            })).data,
         })
         if (!cancelled) {
           setManifests(state.manifests)
@@ -100,11 +93,10 @@ export function ExtensionProvider({ children }) {
         manifest,
         capability,
         activation: evaluateExtensionActivation({
-          buildAvailable: Boolean(extensionLoaders[id] && manifest),
+          buildAvailable: Boolean(manifest),
           capability,
           requiredPermissions: manifest?.requiredPermissions,
         }),
-        loader: extensionLoaders[id],
         capabilitiesError: error,
       }]
     }))
@@ -117,7 +109,6 @@ export function ExtensionProvider({ children }) {
     loading,
     navigation,
     getExtension: id => extensions[id] || null,
-    usingDevelopmentFixtures: useDevFixtures,
     refresh,
   }), [extensions, loading, navigation, refresh])
 
