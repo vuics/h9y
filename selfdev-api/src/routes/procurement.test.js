@@ -36,6 +36,8 @@ test('gateway allow-lists only the deterministic card mutations', () => {
   assert.equal(isAllowedProcurementRequest('POST', '/sourcing/SRC-42-A1B2/candidates/CAND-1/delete'), false)
   assert.equal(isAllowedProcurementRequest('POST', '/suppliers'), true)
   assert.equal(isAllowedProcurementRequest('POST', '/suppliers/SUP-1/capabilities'), true)
+  // The workspace reads its licence notice here; /capabilities stays closed.
+  assert.equal(isAllowedProcurementRequest('GET', '/license'), true)
   assert.equal(isAllowedProcurementRequest('POST', '/suppliers/SUP-1/contacts'), true)
   assert.equal(isAllowedProcurementRequest('POST', '/negotiations'), true)
   assert.equal(isAllowedProcurementRequest('POST', '/negotiations/NEG-1/queue'), true)

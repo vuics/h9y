@@ -120,6 +120,7 @@ export const PROCUREMENT_ENDPOINTS = [
   { method: 'POST', path: '/escalations/{escalation_id}/claim' },
   { method: 'POST', path: '/escalations/{escalation_id}/recommendations' },
   { method: 'POST', path: '/escalations/{escalation_id}/resolution' },
+  { method: 'GET', path: '/license' },
   { method: 'GET', path: '/negotiations' },
   { method: 'POST', path: '/negotiations' },
   { method: 'GET', path: '/negotiations/activity' },
