@@ -23,6 +23,7 @@ import conf from './conf'
 import { validateEmail, validatePhone, validatePassword } from './validation'
 import { requestLogin } from './Login'
 import Logo from './components/Logo'
+import PasswordInput from './components/PasswordInput'
 import { useIndexContext } from './components/IndexContext'
 import { LanguageSelector } from './i18n'
 import { CountryFormField } from './components/Countries'
@@ -251,12 +252,9 @@ export default function Signup () {
               }}
             />
 
-            <Form.Input
+            <PasswordInput
               fluid
-              icon='lock'
-              iconPosition='left'
               placeholder={t('Password')}
-              type='password'
               name='password'
               value={password}
               onChange={e => { setPassword(e.target.value); setPasswordValidation(validatePassword(e.target.value)); }}
@@ -266,12 +264,10 @@ export default function Signup () {
               }}
               required
             />
-            <Form.Input
+            <PasswordInput
               fluid
               icon='repeat'
-              iconPosition='left'
               placeholder={t('Repeat Password')}
-              type='password'
               name='repassword'
               value={repassword}
               onChange={e => setRepassword(e.target.value)}

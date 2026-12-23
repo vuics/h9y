@@ -21,6 +21,7 @@ import { PasswordRequirements } from './Signup'
 import { requestLogin } from './Login'
 import conf from './conf'
 import Logo from './components/Logo'
+import PasswordInput from './components/PasswordInput'
 import { useIndexContext } from './components/IndexContext'
 
 const Reset = () => {
@@ -105,12 +106,9 @@ const Reset = () => {
 
         <Form size='large'>
           <Segment stacked>
-            <Form.Input
+            <PasswordInput
               fluid
-              icon='lock'
-              iconPosition='left'
               placeholder={t('New Password')}
-              type='password'
               name='password'
               value={password}
               onChange={e => {
@@ -123,12 +121,10 @@ const Reset = () => {
               }}
               required
             />
-            <Form.Input
+            <PasswordInput
               fluid
               icon='repeat'
-              iconPosition='left'
               placeholder={t('Repeat Password')}
-              type='password'
               name='repassword'
               value={repassword}
               onChange={e => setRepassword(e.target.value)}

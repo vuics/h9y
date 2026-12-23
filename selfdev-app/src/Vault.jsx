@@ -17,6 +17,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import Menubar from './components/Menubar'
+import PasswordInput from './components/PasswordInput'
 import conf from './conf'
 
 export default function Vault () {
@@ -256,9 +257,11 @@ export default function Vault () {
                 }}
                 required
               />
-              <Form.Input fluid
+              <PasswordInput fluid
                 icon='envelope'
-                iconPosition='left'
+                showLabel={t('Expose the secret value')}
+                hideLabel={t('Hide the secret value')}
+                autoComplete='new-password'
                 placeholder={t('Value')}
                 name='value'
                 value={value}

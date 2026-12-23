@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next'
 
 import conf from './conf'
 import Logo from './components/Logo'
+import PasswordInput from './components/PasswordInput'
 import { useIndexContext } from './components/IndexContext'
 import { setI18nLanguage } from './i18n'
 
@@ -123,12 +124,9 @@ export default function Login () {
               }}
               required
             />
-            <Form.Input
+            <PasswordInput
               fluid
-              icon='lock'
-              iconPosition='left'
               placeholder={t('Password')}
-              type='password'
               name='password'
               value={password}
               onChange={e => setPassword(e.target.value)}

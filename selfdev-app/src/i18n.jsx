@@ -39,6 +39,10 @@ const resources = {
       'New to us?': 'New to us?',
       'Sign Up': 'Sign Up'
     },
+    PasswordInput: {
+      'Show password': 'Show password',
+      'Hide password': 'Hide password',
+    },
     Logout: {
       'Log Out': 'Log Out',
     },
@@ -606,6 +610,7 @@ const resources = {
       'Value': 'Value',
       'Actions': 'Actions',
       'Expose the secret value': 'Expose the secret value',
+      'Hide the secret value': 'Hide the secret value',
       'Copy the secret value': 'Copy the secret value',
       'Delete the key-value secret': 'Delete the key-value secret',
       'Add Key/Value': 'Add Key/Value',
@@ -1012,6 +1017,10 @@ const resources = {
       'Forgot password?': 'Забыли пароль?',
       'New to us?': 'Впервые у нас?',
       'Sign Up': 'Зарегистрироваться'
+    },
+    PasswordInput: {
+      'Show password': 'Показать пароль',
+      'Hide password': 'Скрыть пароль',
     },
     Logout: {
       'Log Out': 'Выход',
@@ -1587,6 +1596,7 @@ const resources = {
       'Value': 'Значение',
       'Actions': 'Действия',
       'Expose the secret value': 'Показать секретное значение',
+      'Hide the secret value': 'Скрыть секретное значение',
       'Copy the secret value': 'Скопировать секретное значение',
       'Delete the key-value secret': 'Удалить пару ключ/значение',
       'Add Key/Value': 'Добавить ключ/значение',
