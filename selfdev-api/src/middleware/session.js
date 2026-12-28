@@ -1,17 +1,59 @@
 import session from 'express-session'
 import MongoStore from 'connect-mongo'
-import mongoose from 'mongoose'
+import { MongoClient } from 'mongodb'
 
 import conf from '../conf.js'
 import db, { mongoOptions } from '../mongo.js'
+import { log, error } from '../services.js'
+import { retryUntilDone } from '../utils/retry.js'
 
 export const sessionCollection = 'sessions'
 
-export const sessionStore = MongoStore.create({
-  mongoUrl: conf.db.url,
-  mongoOptions,
-  collectionName: sessionCollection,
+let sessionClient = null
+
+// NOTE: connect-mongo given a URL connects once and keeps the outcome for good:
+//       a database that started later than the server left every request that
+//       carries a session with an error until the server was restarted. It is
+//       given a promise that settles only once connected instead.
+//       The index is part of the attempt, because connect-mongo creates it on
+//       the same terms: one refusal, remembered.
+const clientPromise = retryUntilDone(async () => {
+  const client = new MongoClient(conf.db.url, mongoOptions)
+  try {
+    await client.connect()
+    await client.db().collection(sessionCollection)
+      .createIndex({ expires: 1 }, { background: true, expireAfterSeconds: 0 })
+  } catch (err) {
+    await client.close().catch(() => {})
+    throw err
+  }
+  return client
+}, {
+  onFailure: (err, delayMs) => error(
+    `Session store is not connected, next attempt in ${delayMs / 1000} seconds:`, err.message),
+}).then(client => {
+  sessionClient = client
+  log('Session store connected!')
+  return client
 })
+
+export const sessionStore = MongoStore.create({
+  clientPromise,
+  collectionName: sessionCollection,
+  autoRemove: 'disabled', // the index above does it
+})
+
+export const pingSessionStore = async () => {
+  if (!sessionClient) throw new Error('Session store is not connected')
+  await sessionClient.db().command({ ping: 1 })
+}
+
+// Until the store is connected a request would wait for it with no end.
+export const requireSessionStore = (req, res, next) => {
+  if (sessionClient) return next()
+  res.set('Retry-After', '5')
+  return res.status(503).json({ message: 'The service is starting, try again in a few seconds' })
+}
 
 // NOTE: Sign every browser of one account out, for when the password behind
 //       them is no longer the password that was used to sign in.

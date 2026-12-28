@@ -23,12 +23,13 @@ import auth from './middleware/auth.js'
 import restAPI from './rest-api.js'
 import { subscriptionsWebhook } from './routes/subscriptions.js'
 import routes from './routes/index.js'
-import session from './middleware/session.js'
+import session, { pingSessionStore, requireSessionStore } from './middleware/session.js'
+import { live, ready } from './middleware/health.js'
 import { platformAccessGuard } from './middleware/platform-access.js'
 import { sendError } from './middleware/errors.js'
 
 // Connect to MongoDB through Mongoose driver
-import './mongo.js'
+import db from './mongo.js'
 
 // Connect to ArangoDB
 import './arango.js'
@@ -58,6 +59,18 @@ if (conf.ssl.enable) {
 } else {
   server = http.createServer(app)
 }
+
+// Kubernetes probes, before the session and the request log
+app.get('/health/live', live)
+app.get('/health/ready', ready({
+  checks: {
+    db: async () => {
+      if (db.readyState !== 1) throw new Error('MongoDB is not connected')
+      await db.db.command({ ping: 1 })
+    },
+    sessions: pingSessionStore,
+  },
+}))
 
 // TODO: move to /v1/subscriptions route
 //
@@ -140,6 +153,7 @@ if (conf.cors.enabled) {
 app.use(responseTime()) // X-Response-Time header
 
 // Session
+app.use(requireSessionStore)
 app.use(session)
 
 // Authentication

@@ -3,39 +3,38 @@ import NodeVault from 'node-vault'
 import { Verbose, log, warn, error } from './services.js'
 import conf from './conf.js'
 import Secret from './models/secret.js'
+import { retryUntilDone } from './utils/retry.js'
 
 const verbose = Verbose('sd:vault'); verbose('')
 
 export let vaultClient = null
 
+// Throws while Vault does not answer, so the caller can ask again: Vault may
+// start later than the server.
 async function unsealVault() {
-  try {
-    let status = await vaultClient.status();
-    log(`Vault status (before)> sealed: ${status.sealed}`);
-    if (!status.sealed) {
-      return log('Vault was already unsealed!');
-    }
-
-    let key, result
-    for (let key of conf.vault.unsealKeys) {
-      if (!key || key === '(not-set)') {
-        warn(`Skipping empty or invalid key`);
-        continue;
-      }
-
-      result = await vaultClient.unseal({ key });
-      log(`Key applied. Sealed: ${result.sealed}`);
-      if (!result.sealed) {
-        log('Vault is now unsealed!');
-        break
-      }
-    }
-
-    status = await vaultClient.status();
-    log(`Vault status (after)> sealed: ${status.sealed}`);
-  } catch (err) {
-    error('Error during unseal process:', err.message || err);
+  let status = await vaultClient.status();
+  log(`Vault status (before)> sealed: ${status.sealed}`);
+  if (!status.sealed) {
+    return log('Vault was already unsealed!');
   }
+
+  let key, result
+  for (let key of conf.vault.unsealKeys) {
+    if (!key || key === '(not-set)') {
+      warn(`Skipping empty or invalid key`);
+      continue;
+    }
+
+    result = await vaultClient.unseal({ key });
+    log(`Key applied. Sealed: ${result.sealed}`);
+    if (!result.sealed) {
+      log('Vault is now unsealed!');
+      break
+    }
+  }
+
+  status = await vaultClient.status();
+  log(`Vault status (after)> sealed: ${status.sealed}`);
 }
 
 if (conf.vault.enable) {
@@ -54,7 +53,21 @@ if (conf.vault.enable) {
   }
 
   if (conf.vault.unseal) {
-    unsealVault();
+    retryUntilDone(async () => {
+      try {
+        await unsealVault()
+      } catch (err) {
+        // Vault answered and refused, a wrong key for one: asking again gets
+        // the same answer.
+        if (err.response?.statusCode < 500) {
+          return error('Error during unseal process:', err.message || err)
+        }
+        throw err
+      }
+    }, {
+      onFailure: (err, delayMs) => error(
+        `Error during unseal process, next attempt in ${delayMs / 1000} seconds:`, err.message || err),
+    });
   }
 }
 
